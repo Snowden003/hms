@@ -1,0 +1,28 @@
+import * as React from 'react';
+import { SidebarInset } from '@/components/ui/sidebar';
+import type { AppVariant } from '@/types';
+
+type Props = React.ComponentProps<'main'> & {
+    variant?: AppVariant;
+};
+
+export function AppContent({ variant = 'sidebar', children, ...props }: Props) {
+    if (variant === 'sidebar') {
+        return (
+            <SidebarInset className="bg-background" {...props}>
+                <main className="flex flex-1 flex-col gap-6 p-4 md:p-6 lg:gap-8">
+                    {children}
+                </main>
+            </SidebarInset>
+        );
+    }
+
+    return (
+        <main
+            className="mx-auto flex h-full w-full max-w-7xl flex-1 flex-col gap-6 rounded-xl p-4 md:p-6 lg:gap-8"
+            {...props}
+        >
+            {children}
+        </main>
+    );
+}

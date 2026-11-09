@@ -1,0 +1,21 @@
+{
+  "target_profile": {
+    "content": "Target is behind Cloudflare. IPs: 172.67.185.2, 104.21.92.24.",
+    "category": "finding",
+    "confidence": "medium",
+    "status": "confirmed",
+    "metadata": {
+      "target": "edvoratech.com",
+      "services": [
+        {
+          "product": "Cloudflare Proxy",
+          "port": 80
+        },
+        {
+          "port": 443,
+          "product": "Cloudflare Proxy"
+        }
+      ]
+    }
+  }
+}
