@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'ai' => [
+        'key' => env('AI_API_KEY'),
+        'base_url' => env('AI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta/openai'),
+        'model' => env('AI_MODEL', 'gemini-3.5-flash-lite'),
+        'provider' => env('AI_PROVIDER', 'Google Gemini'),
+        'timeout' => env('AI_TIMEOUT', 30),
+    ],
+
 ];

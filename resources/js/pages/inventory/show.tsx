@@ -18,6 +18,9 @@ interface Medicine {
     id: number;
     name: string;
     code: string | null;
+    page_number: string | null;
+    manufacturing_date: string | null;
+    expiration_date: string | null;
     category: string | null;
     family: { id: number; name: string } | null;
     type: string | null;
@@ -42,9 +45,9 @@ export default function InventoryShow({ medicine }: Props) {
     const isLowStock = medicine.stock_quantity <= medicine.reorder_level;
 
     return (
-        <>
+        <div className="space-y-6 p-4 sm:p-6 lg:p-8">
             <Head title={medicine.name.toUpperCase()} />
-            <div className="flex h-full flex-1 flex-col gap-6 overflow-x-auto rounded-xl p-4">
+            <div className="flex flex-col gap-6">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight uppercase">
@@ -90,10 +93,27 @@ export default function InventoryShow({ medicine }: Props) {
                         </div>
                         <div>
                             <h3 className="text-sm font-medium text-muted-foreground">
+                                Code / Page Number
+                            </h3>
+                            <p className="text-lg font-semibold">
+                                {medicine.code ?? '-'} {medicine.page_number ? `(Page: ${medicine.page_number})` : ''}
+                            </p>
+                        </div>
+                        <div>
+                            <h3 className="text-sm font-medium text-muted-foreground">
                                 Category
                             </h3>
                             <p className="text-lg font-semibold">
                                 {medicine.category ?? '-'}
+                            </p>
+                        </div>
+                        <div>
+                            <h3 className="text-sm font-medium text-muted-foreground">
+                                Manufacturing & Expiration Dates
+                            </h3>
+                            <p className="text-lg font-semibold">
+                                Mfg: {medicine.manufacturing_date ? medicine.manufacturing_date.split('T')[0] : '-'} <br />
+                                Exp: {medicine.expiration_date ? medicine.expiration_date.split('T')[0] : '-'}
                             </p>
                         </div>
                         <div>
@@ -196,6 +216,6 @@ export default function InventoryShow({ medicine }: Props) {
                     </CardContent>
                 </Card>
             </div>
-        </>
+        </div>
     );
 }

@@ -8,7 +8,8 @@ import {
 } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 
-import { RegisterPatientModal, type DoctorOption } from '@/components/register-patient-modal';
+import { RegisterPatientModal  } from '@/components/register-patient-modal';
+import type {DoctorOption} from '@/components/register-patient-modal';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -60,6 +61,7 @@ export default function PatientsIndex({
 
     useEffect(() => {
         const urlParams = new URLSearchParams(window.location.search);
+
         if (urlParams.get('register') === '1') {
             setRegisterModalOpen(true);
         }

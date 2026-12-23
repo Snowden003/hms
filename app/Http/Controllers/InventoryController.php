@@ -21,24 +21,62 @@ class InventoryController extends Controller
      */
     public function index(Request $request): Response
     {
+        $medicinesQuery = Medicine::query()
+            ->with('family')
+            ->when($request->input('search'), function ($query, $search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('code', 'like', "%{$search}%")
+                        ->orWhereHas('family', function ($familyQuery) use ($search) {
+                            $familyQuery->where('name', 'like', "%{$search}%");
+                        });
+                });
+            })
+            ->when($request->input('type'), function ($query, $type) {
+                $query->where('type', $type);
+            });
+
+        $medicines = $medicinesQuery->clone()
+            ->orderBy('name')
+            ->paginate(100)
+            ->withQueryString();
+
+        $stats = [
+            'total_items' => Medicine::count(),
+            'low_stock_count' => Medicine::whereColumn('stock_quantity', '<=', 'reorder_level')->count(),
+            'expiring_soon' => Medicine::whereNotNull('expiration_date')
+                ->where('expiration_date', '<=', now()->addDays(30))
+                ->where('expiration_date', '>=', now())
+                ->count(),
+            'total_value' => (float) Medicine::selectRaw('SUM(stock_quantity * purchase_price) as total_value')->value('total_value'),
+        ];
+
+        $stockByFamily = MedicineFamily::withSum('medicines', 'stock_quantity')
+            ->orderByDesc('medicines_sum_stock_quantity')
+            ->take(5)
+            ->get()
+            ->map(fn ($family) => [
+                'name' => $family->name,
+                'stock' => (int) $family->medicines_sum_stock_quantity,
+            ]);
+
+        $recentAdditions = Medicine::where('created_at', '>=', now()->subDays(7))
+            ->selectRaw('DATE(created_at) as date, COUNT(*) as count')
+            ->groupBy('date')
+            ->orderBy('date')
+            ->get()
+            ->map(fn ($item) => [
+                'date' => date('M d', strtotime($item->date)),
+                'count' => $item->count,
+            ]);
+
         return Inertia::render('inventory/index', [
-            'medicines' => Medicine::query()
-                ->with('family')
-                ->when($request->input('search'), function ($query, $search) {
-                    $query->where(function ($q) use ($search) {
-                        $q->where('name', 'like', "%{$search}%")
-                            ->orWhere('code', 'like', "%{$search}%")
-                            ->orWhereHas('family', function ($familyQuery) use ($search) {
-                                $familyQuery->where('name', 'like', "%{$search}%");
-                            });
-                    });
-                })
-                ->when($request->input('type'), function ($query, $type) {
-                    $query->where('type', $type);
-                })
-                ->orderBy('name')
-                ->paginate(15)
-                ->withQueryString(),
+            'medicines' => $medicines,
+            'stats' => $stats,
+            'chartData' => [
+                'stockByFamily' => $stockByFamily,
+                'recentAdditions' => $recentAdditions,
+            ],
             'filters' => $request->only(['search', 'type']),
             'types' => array_map(fn (MedicineType $type) => [
                 'value' => $type->value,
@@ -52,12 +90,21 @@ class InventoryController extends Controller
      */
     public function create(): Response
     {
+        $expiringSoonThreshold = now()->addDays(30)->endOfDay();
+        $expiringMedicines = Medicine::query()
+            ->with('family')
+            ->whereNotNull('expiration_date')
+            ->where('expiration_date', '<=', $expiringSoonThreshold)
+            ->orderBy('expiration_date')
+            ->get();
+
         return Inertia::render('inventory/create', [
             'families' => MedicineFamily::orderBy('name')->get(['id', 'name']),
             'types' => array_map(fn (MedicineType $type) => [
                 'value' => $type->value,
                 'label' => $type->label(),
             ], MedicineType::cases()),
+            'expiringMedicines' => $expiringMedicines,
         ]);
     }
 
@@ -79,7 +126,6 @@ class InventoryController extends Controller
                     'quantity' => $purchaseQuantity,
                     'unit_price' => (float) $medicine->purchase_price,
                     'total_price' => $purchaseQuantity * (float) $medicine->purchase_price,
-                    'supplier' => $medicine->company,
                     'purchased_at' => $validated['purchased_at'] ?? now(),
                 ]);
 
@@ -111,6 +157,14 @@ class InventoryController extends Controller
      */
     public function edit(Medicine $inventory): Response
     {
+        $expiringSoonThreshold = now()->addDays(30)->endOfDay();
+        $expiringMedicines = Medicine::query()
+            ->with('family')
+            ->whereNotNull('expiration_date')
+            ->where('expiration_date', '<=', $expiringSoonThreshold)
+            ->orderBy('expiration_date')
+            ->get();
+
         return Inertia::render('inventory/edit', [
             'medicine' => $inventory->load('family'),
             'families' => MedicineFamily::orderBy('name')->get(['id', 'name']),
@@ -118,6 +172,7 @@ class InventoryController extends Controller
                 'value' => $type->value,
                 'label' => $type->label(),
             ], MedicineType::cases()),
+            'expiringMedicines' => $expiringMedicines,
         ]);
     }
 
@@ -140,7 +195,12 @@ class InventoryController extends Controller
      */
     public function destroy(Medicine $inventory): RedirectResponse
     {
-        $inventory->delete();
+        DB::transaction(function () use ($inventory) {
+            $inventory->purchases()->delete();
+            $inventory->prescriptionItems()->delete();
+            $inventory->overTheCounterSaleItems()->delete();
+            $inventory->delete();
+        });
 
         return redirect()->route('inventory.index')
             ->with('status', 'Medicine removed from inventory.');

@@ -1,7 +1,8 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, RefreshCw } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect } from 'react';
 
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -37,15 +38,29 @@ interface TypeOption {
     label: string;
 }
 
+interface ExpiringMedicine {
+    id: number;
+    name: string;
+    code: string | null;
+    family: { id: number; name: string } | null;
+    stock_quantity: number;
+    unit: string;
+    expiration_date: string;
+}
+
 interface Props {
     families: FamilyOption[];
     types: TypeOption[];
+    expiringMedicines: ExpiringMedicine[];
 }
 
-export default function InventoryCreate({ families, types }: Props) {
+export default function InventoryCreate({ families, types, expiringMedicines }: Props) {
     const { data, setData, post, processing, errors } = useForm({
         name: '',
         code: '',
+        page_number: '',
+        manufacturing_date: '',
+        expiration_date: '',
         category: '',
         medicine_family_id: '',
         type: '',
@@ -85,9 +100,9 @@ export default function InventoryCreate({ families, types }: Props) {
     }
 
     return (
-        <>
+        <div className="space-y-6 p-4 sm:p-6 lg:p-8">
             <Head title="Add Medicine" />
-            <div className="flex h-full flex-1 flex-col gap-6 overflow-x-auto rounded-xl p-4">
+            <div className="flex flex-col gap-6">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight">
@@ -108,8 +123,64 @@ export default function InventoryCreate({ families, types }: Props) {
 
                 <form
                     onSubmit={handleSubmit}
-                    className="mx-auto w-full max-w-3xl"
+                    className="mx-auto w-full max-w-3xl space-y-6"
                 >
+                    {expiringMedicines.length > 0 && (
+                        <Card className="border-destructive/50 bg-destructive/5">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2 text-destructive">
+                                    <AlertTriangle className="h-5 w-5" />
+                                    Expiration Alerts ({expiringMedicines.length})
+                                </CardTitle>
+                                <CardDescription className="text-destructive/80">
+                                    The following medications are nearing their expiration date or have already expired. Please take action immediately.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="space-y-3">
+                                    {expiringMedicines.map((med) => {
+                                        const today = new Date();
+                                        today.setHours(0, 0, 0, 0);
+                                        const expDate = new Date(med.expiration_date);
+                                        expDate.setHours(0, 0, 0, 0);
+                                        const isExpired = expDate < today;
+                                        const diffDays = Math.round((expDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+
+                                        return (
+                                            <div
+                                                key={med.id}
+                                                className="flex flex-col sm:flex-row sm:items-center sm:justify-between rounded-lg border border-destructive/30 bg-background p-3 gap-2 shadow-xs"
+                                            >
+                                                <div className="flex flex-col">
+                                                    <span className="font-semibold uppercase">
+                                                        {med.name} {med.code ? `(${med.code})` : ''}
+                                                    </span>
+                                                    <span className="text-xs text-muted-foreground">
+                                                        Stock: {med.stock_quantity} {med.unit} {med.family ? `• Family: ${med.family.name}` : ''}
+                                                    </span>
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-xs font-medium">
+                                                        Expires: {med.expiration_date}
+                                                    </span>
+                                                    {isExpired ? (
+                                                        <Badge variant="destructive">
+                                                            Expired {Math.abs(diffDays)} days ago
+                                                        </Badge>
+                                                    ) : (
+                                                        <Badge variant="outline" className="border-amber-500 text-amber-600 bg-amber-50 dark:bg-amber-950/30">
+                                                            {diffDays === 0 ? 'Expires today' : `Expires in ${diffDays} days`}
+                                                        </Badge>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
+
                     <Card>
                         <CardHeader>
                             <CardTitle>Medicine Details</CardTitle>
@@ -168,6 +239,67 @@ export default function InventoryCreate({ families, types }: Props) {
                             </div>
 
                             <div className="grid gap-2">
+                                <Label htmlFor="page_number">Page Number</Label>
+                                <Input
+                                    id="page_number"
+                                    value={data.page_number}
+                                    onChange={(e) =>
+                                        setData('page_number', e.target.value)
+                                    }
+                                    placeholder="e.g. p. 42"
+                                />
+                                {errors.page_number && (
+                                    <p className="text-sm text-red-600">
+                                        {errors.page_number}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="manufacturing_date">
+                                    Manufacturing Date
+                                </Label>
+                                <Input
+                                    id="manufacturing_date"
+                                    type="date"
+                                    value={data.manufacturing_date}
+                                    onChange={(e) =>
+                                        setData(
+                                            'manufacturing_date',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                                {errors.manufacturing_date && (
+                                    <p className="text-sm text-red-600">
+                                        {errors.manufacturing_date}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="expiration_date">
+                                    Expiration Date
+                                </Label>
+                                <Input
+                                    id="expiration_date"
+                                    type="date"
+                                    value={data.expiration_date}
+                                    onChange={(e) =>
+                                        setData(
+                                            'expiration_date',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                                {errors.expiration_date && (
+                                    <p className="text-sm text-red-600">
+                                        {errors.expiration_date}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="grid gap-2 sm:col-span-2">
                                 <Label htmlFor="category">Category</Label>
                                 <Input
                                     id="category"
@@ -252,7 +384,7 @@ export default function InventoryCreate({ families, types }: Props) {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="company">Company *</Label>
+                                <Label htmlFor="company">Company</Label>
                                 <Input
                                     id="company"
                                     value={data.company}
@@ -260,7 +392,6 @@ export default function InventoryCreate({ families, types }: Props) {
                                         setData('company', e.target.value)
                                     }
                                     placeholder="e.g. GIT"
-                                    required
                                 />
                                 {errors.company && (
                                     <p className="text-sm text-red-600">
@@ -270,7 +401,7 @@ export default function InventoryCreate({ families, types }: Props) {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="dosage">Dosage *</Label>
+                                <Label htmlFor="dosage">Dosage</Label>
                                 <Input
                                     id="dosage"
                                     value={data.dosage}
@@ -278,7 +409,6 @@ export default function InventoryCreate({ families, types }: Props) {
                                         setData('dosage', e.target.value)
                                     }
                                     placeholder="e.g. 1g / 500mg"
-                                    required
                                 />
                                 {errors.dosage && (
                                     <p className="text-sm text-red-600">
@@ -438,6 +568,6 @@ export default function InventoryCreate({ families, types }: Props) {
                     </Card>
                 </form>
             </div>
-        </>
+        </div>
     );
 }

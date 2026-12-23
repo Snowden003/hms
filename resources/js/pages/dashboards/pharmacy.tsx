@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
     IconAlertTriangle,
+    IconBrain,
     IconBuildingHospital,
     IconCashRegister,
     IconClipboardList,
@@ -45,8 +46,10 @@ import { StatCard } from '@/components/ui/stat-card';
 import { StatusBadge } from '@/components/ui/status-badge';
 import type { PushNotification } from '@/hooks/use-notification-polling';
 import { useNotificationPolling } from '@/hooks/use-notification-polling';
+import { useI18n } from '@/i18n';
 import { formatCurrency } from '@/lib/utils';
 import { pharmacy } from '@/routes/dashboards';
+import { create as inventoryCreate, index as inventoryIndex } from '@/routes/inventory';
 import { create as salesCreate } from '@/routes/over-the-counter-sales';
 import {
     index as prescriptionsIndex,
@@ -101,6 +104,7 @@ interface Props {
     };
     topMedicine: { name: string; quantity: number } | null;
     inventoryValue: number;
+    inventorySaleValue: number;
     prescriptionQueue: Prescription[];
     pendingDispenses: Prescription[];
     lowStockMedicines: Medicine[];
@@ -109,12 +113,35 @@ interface Props {
         sales: number[];
         purchases: number[];
     };
+    aiAgent: {
+        provider: string;
+        totalSales: number;
+        totalPurchases: number;
+        netProfit: number;
+        profitMargin: number;
+        salesBreakdown: {
+            prescription: number;
+            overTheCounter: number;
+        };
+        purchasesBreakdown: {
+            total: number;
+        };
+        transactionCounts: {
+            sales: number;
+            purchases: number;
+        };
+        averageSaleValue: number;
+        averagePurchaseValue: number;
+        unpaidSales: number;
+        topMedicinesByRevenue: { name: string; revenue: number }[];
+        generatedAt: string;
+    };
 }
 
-const periodLabels: Record<string, string> = {
-    daily: 'Daily',
-    weekly: 'Weekly',
-    monthly: 'Monthly',
+const periodKeys: Record<string, string> = {
+    daily: 'pharmacy.periods.daily',
+    weekly: 'pharmacy.periods.weekly',
+    monthly: 'pharmacy.periods.monthly',
 };
 
 export default function PharmacyDashboard({
@@ -123,11 +150,16 @@ export default function PharmacyDashboard({
     totals,
     topMedicine,
     inventoryValue,
+    inventorySaleValue,
     prescriptionQueue,
     pendingDispenses,
     lowStockMedicines,
     charts,
+    aiAgent,
 }: Props) {
+    const { t, locale } = useI18n();
+    const dateLocale = locale === 'prs' ? 'fa-AF' : 'en-US';
+
     const handleNotification = useCallback((n: PushNotification) => {
         if (n.data.title === 'New Prescription' || n.data.prescription_id !== undefined) {
             router.reload({
@@ -162,12 +194,12 @@ export default function PharmacyDashboard({
     ).length;
 
     return (
-        <>
-            <Head title="Pharmacy Operations" />
+        <div className="space-y-6 p-4 sm:p-6 lg:p-8">
+            <Head title={t('pharmacy.title')} />
 
             <PageHeader
-                title="Pharmacy Operations"
-                description="Purchase stock, manage inventory, sell medicine, and track performance."
+                title={t('pharmacy.title')}
+                description={t('pharmacy.description')}
                 icon={IconPill}
                 breadcrumbs={[{ title: 'Pharmacy', href: pharmacy() }]}
             >
@@ -182,82 +214,82 @@ export default function PharmacyDashboard({
                                     : 'text-muted-foreground hover:bg-muted'
                             }`}
                         >
-                            {periodLabels[p]}
+                            {t(periodKeys[p])}
                         </button>
                     ))}
                 </div>
                 <Button asChild>
                     <Link href={purchasesCreate.url()}>
-                        <IconPlus className="mr-2 h-4 w-4" />
-                        Record Purchase
+                        <IconPlus className="me-2 h-4 w-4" />
+                        {t('pharmacy.actions.recordPurchase')}
                     </Link>
                 </Button>
             </PageHeader>
 
             {/* Quick Actions */}
-            <div className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-3">
+            <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <QuickAction
                     icon={IconCashRegister}
-                    label="Purchase"
+                    label={t('pharmacy.actions.purchase')}
                     href={purchasesIndex.url()}
                     color="bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-300"
                 />
                 <QuickAction
                     icon={IconPackage}
-                    label="Inventory"
-                    href="/inventory"
+                    label={t('pharmacy.actions.inventory')}
+                    href={inventoryIndex.url()}
                     color="bg-violet-50 text-violet-600 dark:bg-violet-900/20 dark:text-violet-300"
                 />
                 <QuickAction
                     icon={IconShoppingCart}
-                    label="Sell Medicine"
+                    label={t('pharmacy.actions.sellMedicine')}
                     href={salesCreate.url()}
                     color="bg-sky-50 text-sky-600 dark:bg-sky-900/20 dark:text-sky-300"
                 />
             </div>
 
             {/* Statistics */}
-            <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard
-                    title="Today's Sales"
+                    title={t('pharmacy.stats.todaysSales')}
                     value={formatCurrency(totals.sales.today)}
-                    description="Total revenue today"
+                    description={t('pharmacy.stats.todaysSalesDescription')}
                     icon={IconTrendingUp}
                     variant="primary"
                 />
                 <StatCard
-                    title="Pending Prescriptions"
+                    title={t('pharmacy.stats.pendingPrescriptions')}
                     value={pendingPrescriptions}
-                    description="Awaiting dispensation"
+                    description={t('pharmacy.stats.pendingPrescriptionsDescription')}
                     icon={IconClipboardList}
                 />
                 <StatCard
-                    title="Low Stock"
+                    title={t('pharmacy.stats.lowStock')}
                     value={lowStockMedicines.length}
-                    description="Items below reorder level"
+                    description={t('pharmacy.stats.lowStockDescription')}
                     icon={IconAlertTriangle}
                     variant="warning"
                 />
                 <StatCard
-                    title="Revenue"
+                    title={t('pharmacy.stats.revenue')}
                     value={formatCurrency(stats.sales_value)}
-                    description="In selected period"
+                    description={t('pharmacy.stats.revenueDescription')}
                     icon={IconBuildingHospital}
                     variant="success"
                 />
             </div>
 
-            <div className="grid gap-6 lg:grid-cols-3">
-                <Card className="h-full min-h-0 lg:col-span-2">
+
+            <div className="grid gap-6 xl:grid-cols-3">
+                <Card className="h-full min-h-0 xl:col-span-2">
                     <CardHeader>
-                        <CardTitle>Sales vs Purchases</CardTitle>
+                        <CardTitle>{t('pharmacy.chart.title')}</CardTitle>
                         <CardDescription>
-                            Compare medicine sales and purchase spending over
-                            time.
+                            {t('pharmacy.chart.description')}
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="flex min-h-0 flex-1 flex-col">
-                        <div className="min-h-0 flex-1 w-full">
+                        <div className="min-h-[320px] w-full flex-1 sm:min-h-[360px]">
                             <ResponsiveContainer width="100%" height="100%">
                                 <LineChart data={chartData}>
                                     <CartesianGrid
@@ -295,7 +327,7 @@ export default function PharmacyDashboard({
                                     <Line
                                         type="monotone"
                                         dataKey="sales"
-                                        name="Sales"
+                                        name={t('pharmacy.chart.sales')}
                                         stroke="#2EA8DF"
                                         strokeWidth={3}
                                         dot={{ r: 4, fill: '#2EA8DF' }}
@@ -304,7 +336,7 @@ export default function PharmacyDashboard({
                                     <Line
                                         type="monotone"
                                         dataKey="purchases"
-                                        name="Purchases"
+                                        name={t('pharmacy.chart.purchases')}
                                         stroke="#F59E0B"
                                         strokeWidth={3}
                                         dot={{ r: 4, fill: '#F59E0B' }}
@@ -319,14 +351,20 @@ export default function PharmacyDashboard({
                 <div className="flex flex-col gap-6">
                     <Card>
                         <CardHeader className="pb-2">
-                            <CardDescription>Inventory Value</CardDescription>
+                            <CardDescription>{t('pharmacy.inventoryValue.title')}</CardDescription>
                         </CardHeader>
-                        <CardContent>
+                        <CardContent className="space-y-1">
                             <p className="text-3xl font-bold tracking-tight text-brand-700 dark:text-brand-300">
                                 {formatCurrency(inventoryValue)}
                             </p>
                             <p className="text-sm text-muted-foreground">
-                                Total stock assets
+                                {t('pharmacy.inventoryValue.description')}
+                            </p>
+                            <p className="pt-1 text-xs font-medium text-muted-foreground">
+                                {t('pharmacy.inventoryValue.sellingValue')}:{' '}
+                                <span className="text-foreground">
+                                    {formatCurrency(inventorySaleValue)}
+                                </span>
                             </p>
                         </CardContent>
                     </Card>
@@ -334,7 +372,7 @@ export default function PharmacyDashboard({
                     <Card>
                         <CardHeader className="pb-2">
                             <CardDescription>
-                                Top Selling Medicine
+                                {t('pharmacy.topSelling.title')}
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -344,12 +382,14 @@ export default function PharmacyDashboard({
                                         {topMedicine.name.toUpperCase()}
                                     </p>
                                     <p className="text-sm text-muted-foreground">
-                                        {topMedicine.quantity} units sold
+                                        {t('pharmacy.topSelling.unitsSold', {
+                                            count: topMedicine.quantity,
+                                        })}
                                     </p>
                                 </>
                             ) : (
                                 <p className="text-sm text-muted-foreground">
-                                    No sales in this period
+                                    {t('pharmacy.topSelling.empty')}
                                 </p>
                             )}
                         </CardContent>
@@ -358,13 +398,13 @@ export default function PharmacyDashboard({
                     <Card>
                         <CardHeader className="pb-2">
                             <CardDescription>
-                                Day / Week / Month
+                                {t('pharmacy.dayWeekMonth.title')}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-3">
                             <div>
                                 <p className="text-xs text-muted-foreground">
-                                    Sales
+                                    {t('pharmacy.dayWeekMonth.sales')}
                                 </p>
                                 <p className="font-semibold">
                                     {formatCurrency(totals.sales.today)} /{' '}
@@ -374,7 +414,7 @@ export default function PharmacyDashboard({
                             </div>
                             <div>
                                 <p className="text-xs text-muted-foreground">
-                                    Purchases
+                                    {t('pharmacy.dayWeekMonth.purchases')}
                                 </p>
                                 <p className="font-semibold">
                                     {formatCurrency(totals.purchases.today)} /{' '}
@@ -395,22 +435,21 @@ export default function PharmacyDashboard({
             </div>
 
             {pendingDispenses.length > 0 && (
-                <Card className="mt-8 border-l-4 border-l-warning">
+                <Card className="mt-8 border-s-4 [border-inline-start-color:var(--color-warning)]">
                     <CardHeader className="flex flex-row items-center justify-between">
                         <div>
                             <CardTitle className="flex items-center gap-2">
                                 <IconAlertTriangle className="h-5 w-5 text-warning" />
-                                Awaiting Dispense
+                                {t('pharmacy.awaitingDispense.title')}
                             </CardTitle>
                             <CardDescription>
-                                Medicines sent by doctors that have not been
-                                dispensed yet.
+                                {t('pharmacy.awaitingDispense.description')}
                             </CardDescription>
                         </div>
                         <Button variant="outline" size="sm" asChild>
                             <Link href={prescriptionsIndex()}>
-                                <IconClipboardList className="mr-2 h-4 w-4" />
-                                View All
+                                <IconClipboardList className="me-2 h-4 w-4" />
+                                {t('pharmacy.actions.viewAll')}
                             </Link>
                         </Button>
                     </CardHeader>
@@ -418,11 +457,11 @@ export default function PharmacyDashboard({
                         <DataTable>
                             <DataTableHeader>
                                 <DataTableRow>
-                                    <DataTableHead>Patient</DataTableHead>
-                                    <DataTableHead>Medication</DataTableHead>
-                                    <DataTableHead>Sent</DataTableHead>
-                                    <DataTableHead className="text-right">
-                                        Action
+                                    <DataTableHead>{t('pharmacy.table.patient')}</DataTableHead>
+                                    <DataTableHead>{t('pharmacy.table.medication')}</DataTableHead>
+                                    <DataTableHead>{t('pharmacy.table.sent')}</DataTableHead>
+                                    <DataTableHead className="text-end">
+                                        {t('pharmacy.table.action')}
                                     </DataTableHead>
                                 </DataTableRow>
                             </DataTableHeader>
@@ -447,10 +486,10 @@ export default function PharmacyDashboard({
                                             {prescription.sent_to_pharmacy_at
                                                 ? new Date(
                                                       prescription.sent_to_pharmacy_at,
-                                                  ).toLocaleString()
+                                                  ).toLocaleString(dateLocale)
                                                 : '—'}
                                         </DataTableCell>
-                                        <DataTableCell className="text-right">
+                                        <DataTableCell className="text-end">
                                             <Button
                                                 variant="ghost"
                                                 size="sm"
@@ -462,7 +501,7 @@ export default function PharmacyDashboard({
                                                         prescription.id,
                                                     )}
                                                 >
-                                                    Open
+                                                    {t('pharmacy.actions.open')}
                                                 </Link>
                                             </Button>
                                         </DataTableCell>
@@ -474,19 +513,19 @@ export default function PharmacyDashboard({
                 </Card>
             )}
 
-            <div className="mt-8 grid gap-6 lg:grid-cols-3">
-                <Card className="lg:col-span-2">
+            <div className="mt-8 grid gap-6 xl:grid-cols-3">
+                <Card className="xl:col-span-2">
                     <CardHeader className="flex flex-row items-center justify-between">
                         <div>
-                            <CardTitle>Prescription Queue</CardTitle>
+                            <CardTitle>{t('pharmacy.prescriptionQueue.title')}</CardTitle>
                             <CardDescription>
-                                Orders to prepare and dispense.
+                                {t('pharmacy.prescriptionQueue.description')}
                             </CardDescription>
                         </div>
                         <Button variant="outline" size="sm" asChild>
-                            <Link href="/prescriptions">
-                                <IconClipboardList className="mr-2 h-4 w-4" />
-                                View All
+                            <Link href={prescriptionsIndex.url()}>
+                                <IconClipboardList className="me-2 h-4 w-4" />
+                                {t('pharmacy.actions.viewAll')}
                             </Link>
                         </Button>
                     </CardHeader>
@@ -494,10 +533,14 @@ export default function PharmacyDashboard({
                         {prescriptionQueue.length === 0 ? (
                             <EmptyState
                                 icon={IconPill}
-                                title="No prescriptions in queue"
-                                description="Start by recording a purchase or selling medicine over the counter."
+                                title={t(
+                                    'pharmacy.prescriptionQueue.emptyTitle',
+                                )}
+                                description={t(
+                                    'pharmacy.prescriptionQueue.emptyDescription',
+                                )}
                                 action={{
-                                    label: 'Record Purchase',
+                                    label: t('pharmacy.actions.recordPurchase'),
                                     href: purchasesCreate.url(),
                                 }}
                             />
@@ -505,11 +548,11 @@ export default function PharmacyDashboard({
                             <DataTable>
                                 <DataTableHeader>
                                     <DataTableRow>
-                                        <DataTableHead>Patient</DataTableHead>
+                                        <DataTableHead>{t('pharmacy.table.patient')}</DataTableHead>
                                         <DataTableHead>
-                                            Medication
+                                            {t('pharmacy.table.medication')}
                                         </DataTableHead>
-                                        <DataTableHead>Status</DataTableHead>
+                                        <DataTableHead>{t('pharmacy.table.status')}</DataTableHead>
                                     </DataTableRow>
                                 </DataTableHeader>
                                 <DataTableBody>
@@ -544,18 +587,20 @@ export default function PharmacyDashboard({
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>External Sales</CardTitle>
+                        <CardTitle>{t('pharmacy.externalSales.title')}</CardTitle>
                         <CardDescription>
-                            Sell medicine or record external prescriptions.
+                            {t('pharmacy.externalSales.description')}
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <EmptyState
                             icon={IconShoppingCart}
-                            title="No external sales yet"
-                            description="Start by creating your first sale."
+                            title={t('pharmacy.externalSales.emptyTitle')}
+                            description={t(
+                                'pharmacy.externalSales.emptyDescription',
+                            )}
                             action={{
-                                label: 'New Sale',
+                                label: t('pharmacy.actions.newSale'),
                                 href: salesCreate.url(),
                             }}
                             className="py-8"
@@ -570,16 +615,16 @@ export default function PharmacyDashboard({
                         <div>
                             <CardTitle className="flex items-center gap-2">
                                 <IconAlertTriangle className="h-5 w-5 text-warning" />
-                                Inventory Alerts
+                                {t('pharmacy.inventoryAlerts.title')}
                             </CardTitle>
                             <CardDescription>
-                                Medicines below reorder level.
+                                {t('pharmacy.inventoryAlerts.description')}
                             </CardDescription>
                         </div>
                         <Button size="sm" asChild>
-                            <Link href="/medicines">
-                                <IconPlus className="mr-2 h-4 w-4" />
-                                Add Stock
+                            <Link href={inventoryCreate.url()}>
+                                <IconPlus className="me-2 h-4 w-4" />
+                                {t('pharmacy.actions.addStock')}
                             </Link>
                         </Button>
                     </CardHeader>
@@ -587,18 +632,18 @@ export default function PharmacyDashboard({
                         <DataTable>
                             <DataTableHeader>
                                 <DataTableRow>
-                                    <DataTableHead>Medicine</DataTableHead>
-                                    <DataTableHead>Stock</DataTableHead>
-                                    <DataTableHead>Reorder Level</DataTableHead>
-                                    <DataTableHead className="text-right">
-                                        Value
+                                    <DataTableHead>{t('pharmacy.table.medicine')}</DataTableHead>
+                                    <DataTableHead>{t('pharmacy.table.stock')}</DataTableHead>
+                                    <DataTableHead className="hidden lg:table-cell">{t('pharmacy.table.reorderLevel')}</DataTableHead>
+                                    <DataTableHead className="hidden text-end xl:table-cell">
+                                        {t('pharmacy.table.value')}
                                     </DataTableHead>
                                 </DataTableRow>
                             </DataTableHeader>
                             <DataTableBody>
                                 {lowStockMedicines.map((medicine) => (
                                     <DataTableRow key={medicine.id}>
-                                        <DataTableCell className="font-medium uppercase">
+                                        <DataTableCell className="max-w-[10rem] truncate font-medium uppercase sm:max-w-[14rem] lg:max-w-none">
                                             {medicine.name.toUpperCase()}
                                         </DataTableCell>
                                         <DataTableCell>
@@ -607,10 +652,10 @@ export default function PharmacyDashboard({
                                             </span>{' '}
                                             {medicine.unit}
                                         </DataTableCell>
-                                        <DataTableCell>
+                                        <DataTableCell className="hidden lg:table-cell">
                                             {medicine.reorder_level}
                                         </DataTableCell>
-                                        <DataTableCell className="text-right">
+                                        <DataTableCell className="hidden text-end xl:table-cell">
                                             {formatCurrency(
                                                 Number(
                                                     medicine.stock_quantity,
@@ -624,7 +669,7 @@ export default function PharmacyDashboard({
                     </CardContent>
                 </Card>
             )}
-        </>
+        </div>
     );
 }
 

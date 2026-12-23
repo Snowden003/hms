@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Laboratory;
 
-use App\Enums\UserRole;
 use App\Models\LabTest;
 use App\Models\User;
 use App\Models\Visit;

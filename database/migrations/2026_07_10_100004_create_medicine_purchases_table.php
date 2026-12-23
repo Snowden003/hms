@@ -17,7 +17,6 @@ return new class extends Migration
             $table->decimal('quantity', 8, 2);
             $table->decimal('unit_price', 12, 2)->default(0);
             $table->decimal('total_price', 12, 2)->default(0);
-            $table->string('supplier')->nullable();
             $table->timestamp('purchased_at');
             $table->timestamps();
         });

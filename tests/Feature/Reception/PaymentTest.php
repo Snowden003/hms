@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Reception;
 
-use App\Enums\UserRole;
 use App\Models\Invoice;
 use App\Models\Medicine;
 use App\Models\Prescription;

@@ -28,7 +28,7 @@ class PharmacyManagementController extends Controller
                 'id' => $pharmacist->id,
                 'name' => $pharmacist->name,
                 'last_name' => $pharmacist->last_name,
-                'full_name' => trim($pharmacist->name . ' ' . $pharmacist->last_name),
+                'full_name' => trim($pharmacist->name.' '.$pharmacist->last_name),
                 'email' => $pharmacist->email,
                 'username' => $pharmacist->username,
                 'phone' => $pharmacist->phone,
@@ -105,9 +105,9 @@ class PharmacyManagementController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
-            'username' => ['required', 'string', 'max:50', 'unique:users,username,' . $pharmacist->id],
+            'username' => ['required', 'string', 'max:50', 'unique:users,username,'.$pharmacist->id],
             'phone' => ['nullable', 'string', 'max:30'],
-            'email' => ['required', 'email', 'unique:users,email,' . $pharmacist->id],
+            'email' => ['required', 'email', 'unique:users,email,'.$pharmacist->id],
             'password' => ['nullable', 'string', 'min:8'],
         ]);
 

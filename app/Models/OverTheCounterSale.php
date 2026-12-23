@@ -4,10 +4,12 @@ namespace App\Models;
 
 use Database\Factories\OverTheCounterSaleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -16,14 +18,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $customer_phone
  * @property string $status
  * @property string|float $total_amount
- * @property \Illuminate\Support\Carbon|null $paid_at
- * @property \Illuminate\Support\Carbon|null $dispensed_at
+ * @property Carbon|null $paid_at
+ * @property Carbon|null $dispensed_at
  * @property int|null $dispensed_by
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- *
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property-read User|null $dispenser
- * @property-read \Illuminate\Database\Eloquent\Collection<int, OverTheCounterSaleItem> $items
+ * @property-read Collection<int, OverTheCounterSaleItem> $items
  */
 #[Fillable(['sale_number', 'customer_name', 'customer_phone', 'status', 'total_amount', 'paid_at', 'dispensed_at', 'dispensed_by'])]
 class OverTheCounterSale extends Model

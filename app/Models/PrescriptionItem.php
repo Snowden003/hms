@@ -5,8 +5,9 @@ namespace App\Models;
 use Database\Factories\PrescriptionItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -17,9 +18,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $frequency
  * @property string $duration
  * @property string|null $instructions
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- *
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property-read Prescription $prescription
  * @property-read Medicine $medicine
  * @property float $line_total

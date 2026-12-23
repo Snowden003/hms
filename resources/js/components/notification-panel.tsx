@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/card';
 import type { PushNotification } from '@/hooks/use-notification-polling';
 import { enableNotificationSound, isSoundEnabled, onSoundEnabledChange } from '@/hooks/use-notification-polling';
+import { useI18n } from '@/i18n';
 
 interface NotificationPanelProps {
     notifications: PushNotification[];
@@ -20,18 +21,28 @@ interface NotificationPanelProps {
     onDismissAll: () => void;
 }
 
-function timeAgo(iso: string): string {
-    const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+function timeAgo(
+    iso: string,
+    t: (key: string, replacements?: Record<string, string | number>) => string,
+): string {
+    const diff = Math.max(
+        0,
+        Math.floor((Date.now() - new Date(iso).getTime()) / 1000),
+    );
 
     if (diff < 60) {
-        return `${diff}s ago`;
+        return t('notifications.panel.secondsAgo', { count: diff });
     }
 
     if (diff < 3600) {
-        return `${Math.floor(diff / 60)}m ago`;
+        return t('notifications.panel.minutesAgo', {
+            count: Math.floor(diff / 60),
+        });
     }
 
-    return `${Math.floor(diff / 3600)}h ago`;
+    return t('notifications.panel.hoursAgo', {
+        count: Math.floor(diff / 3600),
+    });
 }
 
 export function NotificationPanel({
@@ -40,6 +51,7 @@ export function NotificationPanel({
     onDismiss,
     onDismissAll,
 }: NotificationPanelProps) {
+    const { t } = useI18n();
     const [soundEnabled, setSoundEnabled] = useState(isSoundEnabled);
 
     useEffect(() => onSoundEnabledChange(setSoundEnabled), []);
@@ -54,7 +66,7 @@ export function NotificationPanel({
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                         <Bell className="h-5 w-5 text-primary" />
-                        <CardTitle>Notifications</CardTitle>
+                        <CardTitle>{t('notifications.panel.title')}</CardTitle>
                         {unreadCount > 0 && (
                             <Badge
                                 variant="destructive"
@@ -71,33 +83,39 @@ export function NotificationPanel({
                             onClick={onDismissAll}
                             className="text-xs text-muted-foreground"
                         >
-                            <BellOff className="mr-1 h-3.5 w-3.5" />
-                            Clear all
+                            <BellOff className="me-1 h-3.5 w-3.5" />
+                            {t('notifications.panel.clearAll')}
                         </Button>
                     )}
                 </div>
                 <div className="flex items-center justify-between">
-                    <CardDescription>Real-time system alerts</CardDescription>
+                    <CardDescription>{t('notifications.panel.description')}</CardDescription>
                     <Button
                         variant="ghost"
                         size="sm"
                         onClick={handleEnableSound}
                         className="h-7 gap-1 text-xs text-muted-foreground"
-                        title={soundEnabled ? 'Sound enabled' : 'Click to enable notification sound'}
+                        title={
+                            soundEnabled
+                                ? t('notifications.panel.soundEnabledTitle')
+                                : t('notifications.panel.soundDisabledTitle')
+                        }
                     >
                         {soundEnabled ? (
                             <Volume2 className="h-3.5 w-3.5 text-emerald-500" />
                         ) : (
                             <VolumeOff className="h-3.5 w-3.5" />
                         )}
-                        {soundEnabled ? 'Sound on' : 'Enable sound'}
+                        {soundEnabled
+                            ? t('notifications.panel.soundOn')
+                            : t('notifications.panel.enableSound')}
                     </Button>
                 </div>
             </CardHeader>
             <CardContent>
                 {notifications.length === 0 ? (
                     <p className="py-4 text-center text-sm text-muted-foreground">
-                        No new notifications
+                        {t('notifications.panel.empty')}
                     </p>
                 ) : (
                     <ul className="flex flex-col gap-2">
@@ -114,7 +132,7 @@ export function NotificationPanel({
                                         {n.data.message}
                                     </p>
                                     <p className="mt-1 text-xs text-muted-foreground">
-                                        {timeAgo(n.created_at)}
+                                        {timeAgo(n.created_at, t)}
                                     </p>
                                 </div>
                                 <Button

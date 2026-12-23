@@ -254,6 +254,7 @@ class AdminDashboardController extends Controller
                     'specialty' => $doctor->specialty,
                     'visits_today' => $doctor->visits_count,
                     'consultation_fee' => $doctor->consultation_fee,
+                    'share_percentage' => (float) $doctor->share_percentage,
                 ]),
         ];
     }

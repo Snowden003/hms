@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Enums\InvoiceItemType;
-use App\Enums\UserRole;
 use App\Models\Invoice;
 use App\Models\Medicine;
 use App\Models\MedicinePurchase;
@@ -51,7 +50,6 @@ class DemoSeeder extends Seeder
                 'quantity' => $quantity,
                 'unit_price' => (float) $medicine->unit_price,
                 'total_price' => round($quantity * (float) $medicine->unit_price, 2),
-                'supplier' => fake()->optional()->company(),
                 'purchased_at' => fake()->dateTimeBetween('-3 months', 'now'),
             ]);
         }

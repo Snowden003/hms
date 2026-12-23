@@ -3,17 +3,21 @@ import {
     CalendarDays,
     Copy,
     KeyRound,
+    LayoutGrid,
+    List,
+    MoreHorizontal,
     Pencil,
     Plus,
+    Search,
     Stethoscope,
     Trash2,
     UserPlus,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { useI18n } from '@/i18n';
 import {
     Card,
     CardContent,
@@ -28,9 +32,16 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
+import { useI18n } from '@/i18n';
 import { doctors } from '@/routes/dashboards';
 import {
     destroy as destroyDoctor,
@@ -47,6 +58,7 @@ interface Doctor {
     phone: string | null;
     license_number: string | null;
     consultation_fee: number | null;
+    share_percentage: number | null;
     visits_today: number;
     visits_week: number;
     visits_month: number;
@@ -91,6 +103,7 @@ type FormData = {
     shift: string;
     phone: string;
     consultation_fee: string;
+    share_percentage: string;
     email: string;
 };
 
@@ -112,14 +125,22 @@ function DoctorForm({
     const formatSpecialty = (spec: string) => {
         const key = spec.toLowerCase().replace(/[-\s]/g, '_');
         const translated = t(`specialties.${key}`);
-        if (translated && translated !== `specialties.${key}`) return translated;
+
+        if (translated && translated !== `specialties.${key}`) {
+return translated;
+}
+
         return specialties.find((s) => s.value === spec)?.label ?? spec;
     };
 
     const formatShift = (shiftVal: string) => {
         const key = shiftVal.toLowerCase().replace(/[-\s]/g, '_');
         const translated = t(`shifts.${key}`);
-        if (translated && translated !== `shifts.${key}`) return translated;
+
+        if (translated && translated !== `shifts.${key}`) {
+return translated;
+}
+
         return shifts.find((s) => s.value === shiftVal)?.label ?? shiftVal;
     };
 
@@ -212,6 +233,29 @@ function DoctorForm({
                 </div>
             </div>
 
+            <div className="grid gap-1.5">
+                <Label htmlFor="doc-share">
+                    {t('doctors.sharePercentage')} (%)
+                </Label>
+                <Input
+                    id="doc-share"
+                    type="number"
+                    min={0}
+                    max={100}
+                    step="0.01"
+                    value={data.share_percentage}
+                    onChange={(e) =>
+                        setData('share_percentage', e.target.value)
+                    }
+                    placeholder="e.g. 40"
+                />
+                {errors.share_percentage && (
+                    <p className="text-sm text-destructive">
+                        {errors.share_percentage}
+                    </p>
+                )}
+            </div>
+
             <Separator />
 
             <div className="grid gap-1.5">
@@ -263,6 +307,23 @@ export default function DoctorsManagement({
     const [deleteDoctor, setDeleteDoctor] = useState<Doctor | null>(null);
     const [credsOpen, setCredsOpen] = useState(false);
     const [creds, setCreds] = useState<NewDoctorCredentials>({});
+    const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+    const [searchQuery, setSearchQuery] = useState('');
+
+    const filteredDoctors = useMemo(() => {
+        if (!searchQuery) {
+return doctorList;
+}
+
+        const query = searchQuery.toLowerCase();
+
+        return doctorList.filter(
+            (doc) =>
+                doc.name.toLowerCase().includes(query) ||
+                doc.email.toLowerCase().includes(query) ||
+                doc.specialty?.toLowerCase().includes(query),
+        );
+    }, [doctorList, searchQuery]);
 
     const blankForm: FormData = {
         name: '',
@@ -270,6 +331,7 @@ export default function DoctorsManagement({
         shift: '',
         phone: '',
         consultation_fee: '',
+        share_percentage: '',
         email: '',
     };
 
@@ -287,14 +349,22 @@ export default function DoctorsManagement({
     const formatSpecialty = (spec: string) => {
         const key = spec.toLowerCase().replace(/[-\s]/g, '_');
         const translated = t(`specialties.${key}`);
-        if (translated && translated !== `specialties.${key}`) return translated;
+
+        if (translated && translated !== `specialties.${key}`) {
+return translated;
+}
+
         return specialties.find((s) => s.value === spec)?.label ?? spec;
     };
 
     const formatShift = (shiftVal: string) => {
         const key = shiftVal.toLowerCase().replace(/[-\s]/g, '_');
         const translated = t(`shifts.${key}`);
-        if (translated && translated !== `shifts.${key}`) return translated;
+
+        if (translated && translated !== `shifts.${key}`) {
+return translated;
+}
+
         return shifts.find((s) => s.value === shiftVal)?.label ?? shiftVal;
     };
 
@@ -308,6 +378,10 @@ export default function DoctorsManagement({
             consultation_fee:
                 doc.consultation_fee != null
                     ? String(doc.consultation_fee)
+                    : '',
+            share_percentage:
+                doc.share_percentage != null
+                    ? String(doc.share_percentage)
                     : '',
             email: doc.email,
         });
@@ -351,6 +425,15 @@ export default function DoctorsManagement({
     function copyToClipboard(text: string) {
         navigator.clipboard.writeText(text);
     }
+
+    const getInitials = (name: string) => {
+        return name
+            .split(' ')
+            .map((n) => n[0])
+            .join('')
+            .toUpperCase()
+            .substring(0, 2);
+    };
 
     const topToday = [...doctorList].sort(
         (a, b) => b.visits_today - a.visits_today,
@@ -400,220 +483,294 @@ export default function DoctorsManagement({
 
                 <Separator />
 
-                {/* Top visit stats */}
-                <div className="grid gap-4 sm:grid-cols-3">
-                    {[
-                        {
-                            label: t('doctors.topDoctorToday'),
-                            doc: topToday,
-                            count: topToday?.visits_today,
-                            unit: t('doctors.visitsToday'),
-                            unitEmpty:
-                                locale === 'prs'
-                                    ? 'امروز ویزیتی ثبت نشده'
-                                    : 'No visits today',
-                        },
-                        {
-                            label: t('doctors.topDoctorWeek'),
-                            doc: topWeek,
-                            count: topWeek?.visits_week,
-                            unit: t('doctors.visitsWeek'),
-                            unitEmpty:
-                                locale === 'prs'
-                                    ? 'این هفته ویزیتی ثبت نشده'
-                                    : 'No visits this week',
-                        },
-                        {
-                            label: t('doctors.topDoctorMonth'),
-                            doc: topMonth,
-                            count: topMonth?.visits_month,
-                            unit: t('doctors.visitsMonth'),
-                            unitEmpty:
-                                locale === 'prs'
-                                    ? 'این ماه ویزیتی ثبت نشده'
-                                    : 'No visits this month',
-                        },
-                    ].map(({ label, doc, count, unit, unitEmpty }) => (
-                        <Card key={label}>
-                            <CardHeader className="pb-2">
-                                <CardDescription className="flex items-center gap-1.5">
-                                    <CalendarDays className="h-4 w-4" />
-                                    {label}
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                {doc && count && count > 0 ? (
-                                    <>
-                                        <p className="text-lg font-bold">
-                                            {doc.name}
-                                        </p>
-                                        <p className="text-sm text-muted-foreground">
-                                            {count} {unit}
-                                        </p>
-                                    </>
-                                ) : (
-                                    <p className="text-sm text-muted-foreground">
-                                        {unitEmpty}
-                                    </p>
-                                )}
-                            </CardContent>
-                        </Card>
-                    ))}
+                {/* View Mode Toggle & Search */}
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex gap-2">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setViewMode('grid')}
+                            className={viewMode === 'grid' ? 'ring-2 ring-primary bg-muted' : ''}
+                        >
+                            <LayoutGrid className="mr-1 h-4 w-4" />
+                            {locale === 'prs' ? 'کارت‌ها' : 'Grid View'}
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setViewMode('table')}
+                            className={viewMode === 'table' ? 'ring-2 ring-primary bg-muted' : ''}
+                        >
+                            <List className="mr-1 h-4 w-4" />
+                            {locale === 'prs' ? 'جدول' : 'Table View'}
+                        </Button>
+                    </div>
+                    <div className="relative w-full sm:w-72">
+                        <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input
+                            placeholder={locale === 'prs' ? 'جستجوی داکتر...' : 'Search instructors/doctors...'}
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="pl-9"
+                        />
+                    </div>
                 </div>
 
-                {/* Doctors table */}
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between">
-                        <div>
-                            <CardTitle className="flex items-center gap-2">
-                                <Stethoscope className="h-5 w-5 text-blue-500" />
-                                {t('doctors.registeredDoctors')}
-                            </CardTitle>
-                            <CardDescription>
-                                {doctorList.length}{' '}
-                                {locale === 'prs'
-                                    ? 'داکتر در سیستم ثبت است.'
-                                    : `${doctorList.length !== 1 ? 'doctors' : 'doctor'} in the system.`}
-                            </CardDescription>
-                        </div>
-                        <Button
-                            size="sm"
-                            onClick={() => {
-                                reset();
-                                setAddOpen(true);
-                            }}
-                        >
-                            <Plus className="mr-2 h-4 w-4" />
-                            {t('doctors.addDoctor')}
-                        </Button>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="border-b">
-                                        <th className="py-3 text-start font-medium text-muted-foreground">
-                                            #ID
-                                        </th>
-                                        <th className="py-3 text-start font-medium">
-                                            {t('doctors.name')}
-                                        </th>
-                                        <th className="py-3 text-start font-medium">
-                                            {t('doctors.email')}
-                                        </th>
-                                        <th className="py-3 text-start font-medium">
-                                            {t('doctors.specialty')}
-                                        </th>
-                                        <th className="py-3 text-start font-medium">
-                                            {t('doctors.shift')}
-                                        </th>
-                                        <th className="py-3 text-start font-medium">
-                                            {t('doctors.fee')} (AFN)
-                                        </th>
-                                        <th className="py-3 text-center font-medium">
-                                            {t('doctors.visitsTodayCol')}
-                                        </th>
-                                        <th className="py-3 text-center font-medium">
-                                            {t('doctors.visitsWeekCol')}
-                                        </th>
-                                        <th className="py-3 text-center font-medium">
-                                            {t('doctors.visitsMonthCol')}
-                                        </th>
-                                        <th className="py-3 text-center font-medium">
-                                            {t('doctors.actions')}
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {doctorList.length === 0 && (
-                                        <tr>
-                                            <td
-                                                colSpan={10}
-                                                className="py-8 text-center text-muted-foreground"
-                                            >
-                                                {t('doctors.noDoctors')}
-                                            </td>
-                                        </tr>
-                                    )}
-                                    {doctorList.map((doc) => (
-                                        <tr
-                                            key={doc.id}
-                                            className="border-b last:border-0 hover:bg-muted/30"
-                                        >
-                                            <td className="py-3 font-mono text-xs text-muted-foreground">
-                                                #{doc.id}
-                                            </td>
-                                            <td className="py-3 font-medium">
-                                                {doc.name}
-                                            </td>
-                                            <td className="py-3 text-muted-foreground">
-                                                {doc.email}
-                                            </td>
-                                            <td className="py-3 text-muted-foreground">
-                                                {doc.specialty
-                                                    ? formatSpecialty(doc.specialty)
-                                                    : '—'}
-                                            </td>
-                                            <td className="py-3">
-                                                {doc.shift ? (
-                                                    <Badge
-                                                        variant={
-                                                            doc.shift ===
-                                                            'morning'
-                                                                ? 'default'
-                                                                : 'secondary'
-                                                        }
-                                                    >
-                                                        {formatShift(doc.shift)}
-                                                    </Badge>
-                                                ) : (
-                                                    '—'
-                                                )}
-                                            </td>
-                                            <td className="py-3">
+                {/* Instructor Boxes / Grid View */}
+                {viewMode === 'grid' && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                        {filteredDoctors.map((doc) => (
+                            <Card key={doc.id} className="relative overflow-hidden border-border/60 hover:shadow-lg transition-all duration-300 flex flex-col justify-between">
+                                <CardHeader className="pb-3">
+                                    <div className="flex items-start justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <Avatar className="h-12 w-12 border-2 border-primary/20 bg-primary/10 text-primary font-semibold">
+                                                <AvatarFallback>
+                                                    {getInitials(doc.name)}
+                                                </AvatarFallback>
+                                            </Avatar>
+                                            <div>
+                                                <CardTitle className="text-base font-semibold line-clamp-1">
+                                                    {doc.name}
+                                                </CardTitle>
+                                                <CardDescription className="text-xs line-clamp-1 text-muted-foreground">
+                                                    {doc.email}
+                                                </CardDescription>
+                                            </div>
+                                        </div>
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground">
+                                                    <MoreHorizontal className="h-4 w-4" />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end" className="w-36">
+                                                <DropdownMenuItem onClick={() => openEdit(doc)}>
+                                                    <Pencil className="mr-2 h-4 w-4" />
+                                                    {t('doctors.edit')}
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem
+                                                    className="text-destructive focus:text-destructive"
+                                                    onClick={() => setDeleteDoctor(doc)}
+                                                >
+                                                    <Trash2 className="mr-2 h-4 w-4" />
+                                                    {t('doctors.delete')}
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    </div>
+                                </CardHeader>
+                                <CardContent className="space-y-4 pb-4">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Badge variant="secondary" className="font-medium text-xs">
+                                            {doc.specialty ? formatSpecialty(doc.specialty) : 'General'}
+                                        </Badge>
+                                        {doc.shift && (
+                                            <Badge variant={doc.shift === 'morning' ? 'default' : 'outline'} className="text-xs">
+                                                {formatShift(doc.shift)}
+                                            </Badge>
+                                        )}
+                                    </div>
+
+                                    <div className="rounded-lg bg-muted/50 p-3 space-y-2 text-xs">
+                                        <div className="flex justify-between text-muted-foreground">
+                                            <span>{t('doctors.fee')}:</span>
+                                            <span className="font-semibold text-foreground">
                                                 {doc.consultation_fee != null
-                                                    ? doc.consultation_fee.toLocaleString()
+                                                    ? doc.consultation_fee.toLocaleString() + ' AFN'
                                                     : '—'}
-                                            </td>
-                                            <td className="py-3 text-center font-semibold">
-                                                {doc.visits_today}
-                                            </td>
-                                            <td className="py-3 text-center font-semibold">
-                                                {doc.visits_week}
-                                            </td>
-                                            <td className="py-3 text-center font-semibold">
-                                                {doc.visits_month}
-                                            </td>
-                                            <td className="py-3">
-                                                <div className="flex items-center justify-center gap-1">
-                                                    <Button
-                                                        size="icon"
-                                                        variant="ghost"
-                                                        onClick={() =>
-                                                            openEdit(doc)
-                                                        }
-                                                    >
-                                                        <Pencil className="h-4 w-4" />
-                                                    </Button>
-                                                    <Button
-                                                        size="icon"
-                                                        variant="ghost"
-                                                        className="text-destructive hover:text-destructive"
-                                                        onClick={() =>
-                                                            setDeleteDoctor(doc)
-                                                        }
-                                                    >
-                                                        <Trash2 className="h-4 w-4" />
-                                                    </Button>
-                                                </div>
-                                            </td>
+                                            </span>
+                                        </div>
+                                        <div className="flex justify-between text-muted-foreground">
+                                            <span>{locale === 'prs' ? 'تلفن:' : 'Phone:'}</span>
+                                            <span className="font-medium text-foreground">{doc.phone || '—'}</span>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-3 gap-1 pt-2 border-t text-center text-xs">
+                                        <div className="bg-blue-50/50 dark:bg-blue-950/30 rounded p-1.5">
+                                            <div className="text-muted-foreground text-[10px]">{t('doctors.visitsTodayCol')}</div>
+                                            <div className="font-bold text-blue-600 dark:text-blue-400">{doc.visits_today}</div>
+                                        </div>
+                                        <div className="bg-emerald-50/50 dark:bg-emerald-950/30 rounded p-1.5">
+                                            <div className="text-muted-foreground text-[10px]">{t('doctors.visitsWeekCol')}</div>
+                                            <div className="font-bold text-emerald-600 dark:text-emerald-400">{doc.visits_week}</div>
+                                        </div>
+                                        <div className="bg-purple-50/50 dark:bg-purple-950/30 rounded p-1.5">
+                                            <div className="text-muted-foreground text-[10px]">{t('doctors.visitsMonthCol')}</div>
+                                            <div className="font-bold text-purple-600 dark:text-purple-400">{doc.visits_month}</div>
+                                        </div>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        ))}
+                        {filteredDoctors.length === 0 && (
+                            <div className="col-span-full rounded-xl border border-dashed p-12 text-center text-muted-foreground">
+                                {t('doctors.noDoctors')}
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* Table View */}
+                {viewMode === 'table' && (
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between">
+                            <div>
+                                <CardTitle className="flex items-center gap-2">
+                                    <Stethoscope className="h-5 w-5 text-blue-500" />
+                                    {t('doctors.registeredDoctors')}
+                                </CardTitle>
+                                <CardDescription>
+                                    {filteredDoctors.length}{' '}
+                                    {locale === 'prs'
+                                        ? 'داکتر در سیستم ثبت است.'
+                                        : `${filteredDoctors.length !== 1 ? 'doctors' : 'doctor'} in the system.`}
+                                </CardDescription>
+                            </div>
+                            <Button
+                                size="sm"
+                                onClick={() => {
+                                    reset();
+                                    setAddOpen(true);
+                                }}
+                            >
+                                <Plus className="mr-2 h-4 w-4" />
+                                {t('doctors.addDoctor')}
+                            </Button>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-sm">
+                                    <thead>
+                                        <tr className="border-b">
+                                            <th className="py-3 text-start font-medium text-muted-foreground">
+                                                #ID
+                                            </th>
+                                            <th className="py-3 text-start font-medium">
+                                                {t('doctors.name')}
+                                            </th>
+                                            <th className="py-3 text-start font-medium">
+                                                {t('doctors.email')}
+                                            </th>
+                                            <th className="py-3 text-start font-medium">
+                                                {t('doctors.specialty')}
+                                            </th>
+                                            <th className="py-3 text-start font-medium">
+                                                {t('doctors.shift')}
+                                            </th>
+                                            <th className="py-3 text-start font-medium">
+                                                {t('doctors.fee')} (AFN)
+                                            </th>
+                                            <th className="py-3 text-start font-medium">
+                                                {t('doctors.sharePercentage')}
+                                            </th>
+                                            <th className="py-3 text-center font-medium">
+                                                {t('doctors.visitsTodayCol')}
+                                            </th>
+                                            <th className="py-3 text-center font-medium">
+                                                {t('doctors.visitsWeekCol')}
+                                            </th>
+                                            <th className="py-3 text-center font-medium">
+                                                {t('doctors.visitsMonthCol')}
+                                            </th>
+                                            <th className="py-3 text-center font-medium">
+                                                {t('doctors.actions')}
+                                            </th>
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </CardContent>
-                </Card>
+                                    </thead>
+                                    <tbody>
+                                        {filteredDoctors.length === 0 && (
+                                            <tr>
+                                                <td
+                                                    colSpan={11}
+                                                    className="py-8 text-center text-muted-foreground"
+                                                >
+                                                    {t('doctors.noDoctors')}
+                                                </td>
+                                            </tr>
+                                        )}
+                                        {filteredDoctors.map((doc) => (
+                                            <tr
+                                                key={doc.id}
+                                                className="border-b last:border-0 hover:bg-muted/30"
+                                            >
+                                                <td className="py-3 font-mono text-xs text-muted-foreground">
+                                                    #{doc.id}
+                                                </td>
+                                                <td className="py-3 font-medium">
+                                                    {doc.name}
+                                                </td>
+                                                <td className="py-3 text-muted-foreground">
+                                                    {doc.email}
+                                                </td>
+                                                <td className="py-3 text-muted-foreground">
+                                                    {doc.specialty
+                                                        ? formatSpecialty(doc.specialty)
+                                                        : '—'}
+                                                </td>
+                                                <td className="py-3">
+                                                    {doc.shift ? (
+                                                        <Badge
+                                                            variant={
+                                                                doc.shift ===
+                                                                'morning'
+                                                                    ? 'default'
+                                                                    : 'secondary'
+                                                            }
+                                                        >
+                                                            {formatShift(doc.shift)}
+                                                        </Badge>
+                                                    ) : (
+                                                        '—'
+                                                    )}
+                                                </td>
+                                                <td className="py-3">
+                                                    {doc.consultation_fee != null
+                                                        ? doc.consultation_fee.toLocaleString()
+                                                        : '—'}
+                                                </td>
+                                                <td className="py-3">
+                                                    {doc.share_percentage != null
+                                                        ? `${Number(doc.share_percentage).toFixed(2)}%`
+                                                        : '—'}
+                                                </td>
+                                                <td className="py-3 text-center font-semibold">
+                                                    {doc.visits_today}
+                                                </td>
+                                                <td className="py-3 text-center font-semibold">
+                                                    {doc.visits_week}
+                                                </td>
+                                                <td className="py-3 text-center font-semibold">
+                                                    {doc.visits_month}
+                                                </td>
+                                                <td className="py-3">
+                                                    <div className="flex items-center justify-center gap-1">
+                                                        <Button
+                                                            size="icon"
+                                                            variant="ghost"
+                                                            onClick={() => openEdit(doc)}
+                                                        >
+                                                            <Pencil className="h-4 w-4" />
+                                                        </Button>
+                                                        <Button
+                                                            size="icon"
+                                                            variant="ghost"
+                                                            className="text-destructive hover:text-destructive"
+                                                            onClick={() => setDeleteDoctor(doc)}
+                                                        >
+                                                            <Trash2 className="h-4 w-4" />
+                                                        </Button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
 
                 {/* Add Doctor Dialog */}
                 <Dialog

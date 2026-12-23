@@ -6,8 +6,9 @@ use App\Enums\ExpenseCategory;
 use Database\Factories\ExpenseFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -16,10 +17,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property ExpenseCategory $category
  * @property string|float $amount
  * @property string|null $description
- * @property \Illuminate\Support\Carbon $spent_at
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- *
+ * @property Carbon $spent_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property-read User $user
  */
 #[Fillable(['user_id', 'title', 'category', 'amount', 'description', 'spent_at'])]

@@ -63,7 +63,7 @@ class AppointmentController extends Controller
         // Appointments query
         $appointmentsQuery = Appointment::query()
             ->with([
-                'patient:id,full_name,mrn,phone,gender',
+                'patient:id,full_name,national_id,phone,gender',
                 'doctor:id,name,specialty,shift',
                 'visit:id,status',
             ])
@@ -77,7 +77,7 @@ class AppointmentController extends Controller
                         ->orWhereHas('patient', function ($p) use ($search) {
                             $p->where('full_name', 'like', "%{$search}%")
                                 ->orWhere('phone', 'like', "%{$search}%")
-                                ->orWhere('mrn', 'like', "%{$search}%");
+                                ->orWhere('national_id', 'like', "%{$search}%");
                         });
                 });
             })
@@ -103,7 +103,7 @@ class AppointmentController extends Controller
         $patients = Patient::query()
             ->orderBy('full_name')
             ->limit(100)
-            ->get(['id', 'full_name', 'mrn', 'phone']);
+            ->get(['id', 'full_name', 'national_id', 'phone']);
 
         return Inertia::render('appointments/index', [
             'appointments' => $appointments,
@@ -336,7 +336,7 @@ class AppointmentController extends Controller
         $bookedAppointments = Appointment::where('doctor_id', $doctor->id)
             ->whereDate('appointment_date', $date)
             ->active()
-            ->with('patient:id,full_name,mrn,phone')
+            ->with('patient:id,full_name,national_id,phone')
             ->get();
 
         $slots = [];
@@ -364,7 +364,7 @@ class AppointmentController extends Controller
                     'id' => $matchingAppointment->id,
                     'appointment_number' => $matchingAppointment->appointment_number,
                     'patient_name' => $matchingAppointment->patient->full_name,
-                    'patient_mrn' => $matchingAppointment->patient->mrn,
+                    'patient_national_id' => $matchingAppointment->patient->national_id,
                     'patient_phone' => $matchingAppointment->patient->phone,
                     'status' => $matchingAppointment->status->value,
                     'status_label' => $matchingAppointment->status->label(),

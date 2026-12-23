@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Pharmacy;
 
-use App\Enums\UserRole;
 use App\Models\Invoice;
 use App\Models\Medicine;
 use App\Models\OverTheCounterSale;
@@ -138,5 +137,24 @@ class WorkflowTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('dashboards/pharmacy')
                 ->where('totals.sales.today', 250));
+    }
+
+    public function test_pharmacy_dashboard_reports_purchase_cost_and_selling_value_consistently(): void
+    {
+        $pharmacist = User::factory()->pharmacist()->create();
+        Medicine::factory()->create([
+            'stock_quantity' => 10,
+            'purchase_price' => 40.00,
+            'sale_price' => 65.00,
+            'unit_price' => 65.00,
+        ]);
+
+        $this->actingAs($pharmacist)
+            ->get(route('dashboards.pharmacy'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('dashboards/pharmacy')
+                ->where('inventoryValue', 400)
+                ->where('inventorySaleValue', 650));
     }
 }

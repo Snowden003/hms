@@ -10,7 +10,7 @@ export function AppContent({ variant = 'sidebar', children, ...props }: Props) {
     if (variant === 'sidebar') {
         return (
             <SidebarInset className="bg-background" {...props}>
-                <main className="flex flex-1 flex-col gap-6 p-4 md:p-6 lg:gap-8">
+                <main className="flex min-w-0 flex-1 flex-col gap-6 p-4 md:p-6 lg:gap-8">
                     {children}
                 </main>
             </SidebarInset>

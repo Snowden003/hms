@@ -24,7 +24,7 @@ class LaboratoryManagementController extends Controller
                 'id' => $technician->id,
                 'name' => $technician->name,
                 'last_name' => $technician->last_name,
-                'full_name' => trim($technician->name . ' ' . $technician->last_name),
+                'full_name' => trim($technician->name.' '.$technician->last_name),
                 'username' => $technician->username,
                 'email' => $technician->email,
                 'phone' => $technician->phone,
@@ -68,9 +68,9 @@ class LaboratoryManagementController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
-            'username' => ['required', 'string', 'max:50', 'unique:users,username,' . $technician->id],
+            'username' => ['required', 'string', 'max:50', 'unique:users,username,'.$technician->id],
             'phone' => ['nullable', 'string', 'max:30'],
-            'email' => ['required', 'email', 'unique:users,email,' . $technician->id],
+            'email' => ['required', 'email', 'unique:users,email,'.$technician->id],
             'password' => ['nullable', 'string', 'min:8'],
         ]);
 

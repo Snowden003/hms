@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Reception;
 
-use App\Enums\UserRole;
 use App\Models\Medicine;
 use App\Models\Prescription;
 use App\Models\PrescriptionItem;
@@ -182,7 +181,7 @@ class PrescriptionPaymentTest extends TestCase
 
         $invoice = $prescription->visit->invoice()->create([
             'patient_id' => $visit->patient_id,
-            'invoice_number' => 'INV-' . now()->format('YmdHis'),
+            'invoice_number' => 'INV-'.now()->format('YmdHis'),
             'total_amount' => 20.00,
             'paid_amount' => 20.00,
             'status' => 'paid',
@@ -223,7 +222,7 @@ class PrescriptionPaymentTest extends TestCase
 
         $invoice = $prescription->visit->invoice()->create([
             'patient_id' => $visit->patient_id,
-            'invoice_number' => 'INV-' . now()->format('YmdHis'),
+            'invoice_number' => 'INV-'.now()->format('YmdHis'),
             'total_amount' => 60.00,
             'paid_amount' => 60.00,
             'status' => 'paid',

@@ -119,7 +119,6 @@ class ExtraDemoDataSeeder extends Seeder
                 'quantity' => $quantity,
                 'unit_price' => (float) $medicine->purchase_price,
                 'total_price' => round($quantity * (float) $medicine->purchase_price, 2),
-                'supplier' => fake()->optional()->company(),
                 'purchased_at' => fake()->dateTimeBetween('-3 months', 'now'),
             ]);
         }

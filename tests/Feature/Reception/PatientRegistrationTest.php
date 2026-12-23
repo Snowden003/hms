@@ -2,8 +2,9 @@
 
 namespace Tests\Feature\Reception;
 
-use App\Enums\UserRole;
 use App\Models\User;
+use App\Notifications\NewLabOrderNotification;
+use App\Notifications\NewVisitNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -54,7 +55,7 @@ class PatientRegistrationTest extends TestCase
             'status' => 'paid',
         ]);
 
-        Notification::assertSentTo($doctor, \App\Notifications\NewVisitNotification::class);
+        Notification::assertSentTo($doctor, NewVisitNotification::class);
     }
 
     public function test_laboratory_service_notifies_lab_technicians(): void
@@ -79,7 +80,7 @@ class PatientRegistrationTest extends TestCase
             'name' => 'Laboratory Request',
         ]);
 
-        Notification::assertSentTo($labTechnician, \App\Notifications\NewLabOrderNotification::class);
+        Notification::assertSentTo($labTechnician, NewLabOrderNotification::class);
     }
 
     public function test_emergency_service_notifies_doctors(): void
@@ -100,7 +101,7 @@ class PatientRegistrationTest extends TestCase
             ])
             ->assertRedirect(route('patients.index'));
 
-        Notification::assertSentTo($doctor, \App\Notifications\NewVisitNotification::class);
+        Notification::assertSentTo($doctor, NewVisitNotification::class);
     }
 
     public function test_doctor_visit_requires_doctor_id(): void

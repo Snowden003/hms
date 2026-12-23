@@ -5,9 +5,13 @@ import {
     IconDownload,
     IconMinus,
     IconMoneybag,
+    IconPackage,
     IconReceipt,
+    IconShoppingCart,
+    IconStethoscope,
     IconTrendingDown,
     IconTrendingUp,
+    IconUsers,
     IconWallet,
 } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
@@ -31,6 +35,14 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import {
+    DataTable,
+    DataTableBody,
+    DataTableCell,
+    DataTableHead,
+    DataTableHeader,
+    DataTableRow,
+} from '@/components/ui/data-table';
 import { PageHeader } from '@/components/ui/page-header';
 import { Separator } from '@/components/ui/separator';
 import { StatCard } from '@/components/ui/stat-card';
@@ -41,14 +53,70 @@ import { cn, formatCurrency } from '@/lib/utils';
 import { index as expensesRoute } from '@/routes/expenses';
 import { index as financeRoute, pdf as financePdfRoute } from '@/routes/finance';
 
+interface DoctorShare {
+    id: number;
+    name: string;
+    share_percentage: number;
+    consultation_count: number;
+    consultation_revenue: number;
+    share_amount: number;
+}
+
+interface MedicineSalesDetail {
+    name: string;
+    quantity: number;
+    revenue: number;
+    cost: number;
+    profit: number;
+}
+
+interface MedicinePurchaseDetail {
+    name: string;
+    quantity: number;
+    cost: number;
+    purchases: number;
+    purchase_price: number;
+    sale_price: number;
+    expected_sale_value: number;
+    expected_profit: number;
+}
+
+interface InventoryValuation {
+    medicineCount: number;
+    totalUnits: number;
+    purchaseValue: number;
+    saleValue: number;
+    potentialProfit: number;
+}
+
 interface FinanceSummary {
     totalRevenue: number;
+    medicineSales: {
+        total: number;
+        prescription: number;
+        overTheCounter: number;
+        prescriptionCount: number;
+        overTheCounterCount: number;
+        cost: number;
+        profit: number;
+    };
+    consultationFees: {
+        total: number;
+        count: number;
+    };
+    labRevenue: number;
     pharmacyPurchases: number;
+    purchaseCount: number;
     operatingExpenses: number;
+    doctorSharesTotal: number;
     totalExpenses: number;
     grossProfit: number;
     netProfit: number;
+    inventoryValuation: InventoryValuation;
     expenseBreakdown: Record<string, number>;
+    doctorShares: DoctorShare[];
+    medicineSalesDetails: MedicineSalesDetail[];
+    medicinePurchaseDetails: MedicinePurchaseDetail[];
 }
 
 interface Expense {
@@ -73,7 +141,7 @@ interface Props {
     expenseCategories: CategoryOption[];
 }
 
-type Period = 'daily' | 'weekly' | 'monthly';
+type Period = 'daily' | 'weekly' | 'monthly' | 'all';
 
 
 const KKL_SEQUENCE = ['k', 'k', 'l'];
@@ -103,12 +171,54 @@ function halveFinance(finance: FinanceSummary): FinanceSummary {
 
     return {
         totalRevenue: finance.totalRevenue / 2,
+        medicineSales: {
+            ...finance.medicineSales,
+            total: finance.medicineSales.total / 2,
+            prescription: finance.medicineSales.prescription / 2,
+            overTheCounter: finance.medicineSales.overTheCounter / 2,
+            cost: finance.medicineSales.cost / 2,
+            profit: finance.medicineSales.profit / 2,
+        },
+        consultationFees: {
+            ...finance.consultationFees,
+            total: finance.consultationFees.total / 2,
+        },
+        labRevenue: finance.labRevenue / 2,
         pharmacyPurchases: finance.pharmacyPurchases / 2,
+        purchaseCount: finance.purchaseCount,
         operatingExpenses: finance.operatingExpenses / 2,
+        doctorSharesTotal: finance.doctorSharesTotal / 2,
         totalExpenses: finance.totalExpenses / 2,
         grossProfit: finance.grossProfit / 2,
         netProfit: finance.netProfit / 2,
+        inventoryValuation: {
+            ...finance.inventoryValuation,
+            purchaseValue: finance.inventoryValuation.purchaseValue / 2,
+            saleValue: finance.inventoryValuation.saleValue / 2,
+            potentialProfit: finance.inventoryValuation.potentialProfit / 2,
+        },
         expenseBreakdown: halvedBreakdown,
+        doctorShares: finance.doctorShares.map((doctor) => ({
+            ...doctor,
+            consultation_revenue: doctor.consultation_revenue / 2,
+            share_amount: doctor.share_amount / 2,
+        })),
+        medicineSalesDetails: finance.medicineSalesDetails.map((medicine) => ({
+            ...medicine,
+            revenue: medicine.revenue / 2,
+            cost: medicine.cost / 2,
+            profit: medicine.profit / 2,
+        })),
+        medicinePurchaseDetails: finance.medicinePurchaseDetails.map(
+            (medicine) => ({
+                ...medicine,
+                cost: medicine.cost / 2,
+                purchase_price: medicine.purchase_price / 2,
+                sale_price: medicine.sale_price / 2,
+                expected_sale_value: medicine.expected_sale_value / 2,
+                expected_profit: medicine.expected_profit / 2,
+            }),
+        ),
     };
 }
 
@@ -222,6 +332,9 @@ export default function FinanceIndex({
                     <ToggleGroupItem value="monthly" aria-label={t('finance.monthly')}>
                         {t('finance.monthly')}
                     </ToggleGroupItem>
+                    <ToggleGroupItem value="all" aria-label={t('finance.all')}>
+                        {t('finance.all')}
+                    </ToggleGroupItem>
                 </ToggleGroup>
                 <Button variant="outline" size="sm" asChild>
                     <Link href={expensesRoute()}>
@@ -293,6 +406,40 @@ export default function FinanceIndex({
                             className="animate-fade-in-up"
                         />
                         <StatCard
+                            title={t('finance.medicineSales')}
+                            value={formatCurrency(
+                                displayFinance.medicineSales.total,
+                            )}
+                            description={t('finance.prescriptionPlusOtc')}
+                            icon={IconShoppingCart}
+                            variant="success"
+                            className="animate-fade-in-up [animation-delay:40ms]"
+                        />
+                        <StatCard
+                            title={t('finance.consultationFees')}
+                            value={formatCurrency(
+                                displayFinance.consultationFees.total,
+                            )}
+                            description={t('finance.consultationCount', {
+                                count: String(
+                                    displayFinance.consultationFees.count,
+                                ),
+                            })}
+                            icon={IconStethoscope}
+                            variant="info"
+                            className="animate-fade-in-up [animation-delay:80ms]"
+                        />
+                        <StatCard
+                            title={t('finance.doctorShares')}
+                            value={formatCurrency(
+                                displayFinance.doctorSharesTotal,
+                            )}
+                            description={t('finance.payableToDoctors')}
+                            icon={IconUsers}
+                            variant="warning"
+                            className="animate-fade-in-up [animation-delay:120ms]"
+                        />
+                        <StatCard
                             title={t('finance.pharmacyPurchases')}
                             value={formatCurrency(
                                 displayFinance.pharmacyPurchases,
@@ -300,7 +447,7 @@ export default function FinanceIndex({
                             description={t('finance.costOfMedicineStock')}
                             icon={IconCoin}
                             variant="warning"
-                            className="animate-fade-in-up [animation-delay:40ms]"
+                            className="animate-fade-in-up [animation-delay:160ms]"
                         />
                         <StatCard
                             title={t('finance.operatingExpenses')}
@@ -310,7 +457,7 @@ export default function FinanceIndex({
                             description={t('finance.rentSalariesEtc')}
                             icon={IconReceipt}
                             variant="info"
-                            className="animate-fade-in-up [animation-delay:80ms]"
+                            className="animate-fade-in-up [animation-delay:200ms]"
                         />
                         <StatCard
                             title={t('finance.totalExpenses')}
@@ -347,6 +494,429 @@ export default function FinanceIndex({
                     </div>
                 </CardContent>
             </Card>
+
+            <Card className="border-l-4 border-l-blue-500 transition-shadow duration-300 hover:shadow-lg">
+                <CardHeader className="pb-4">
+                    <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                                <IconPackage className="h-5 w-5 text-blue-500" />
+                                {t('finance.inventoryValuation')}
+                            </CardTitle>
+                            <CardDescription>
+                                {t('finance.inventoryValuationDescription')}
+                            </CardDescription>
+                        </div>
+                        <div className="text-sm font-medium text-muted-foreground">
+                            {t('finance.inventoryStockSummary', {
+                                medicines: String(
+                                    displayFinance.inventoryValuation
+                                        .medicineCount,
+                                ),
+                                units: displayFinance.inventoryValuation.totalUnits.toLocaleString(),
+                            })}
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <div className="grid gap-4 sm:grid-cols-3">
+                        <StatCard
+                            title={t('finance.inventoryPurchaseValue')}
+                            value={formatCurrency(
+                                displayFinance.inventoryValuation.purchaseValue,
+                            )}
+                            description={t('finance.costOfMedicineStock')}
+                            icon={IconCoin}
+                            variant="warning"
+                        />
+                        <StatCard
+                            title={t('finance.inventorySaleValue')}
+                            value={formatCurrency(
+                                displayFinance.inventoryValuation.saleValue,
+                            )}
+                            description={t('finance.expectedSaleValue')}
+                            icon={IconShoppingCart}
+                            variant="info"
+                        />
+                        <StatCard
+                            title={t('finance.inventoryPotentialProfit')}
+                            value={formatCurrency(
+                                displayFinance.inventoryValuation
+                                    .potentialProfit,
+                            )}
+                            description={t('finance.expectedProfit')}
+                            icon={IconTrendingUp}
+                            variant={
+                                displayFinance.inventoryValuation
+                                    .potentialProfit >= 0
+                                    ? 'success'
+                                    : 'danger'
+                            }
+                        />
+                    </div>
+                </CardContent>
+            </Card>
+
+            <Card className="transition-shadow duration-300 hover:shadow-lg">
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <IconShoppingCart className="h-5 w-5 text-emerald-500" />
+                        {t('finance.medicineAndServiceRevenue')}
+                    </CardTitle>
+                    <CardDescription>
+                        {t('finance.medicineAndServiceRevenueDescription', {
+                            period: trendLabel.toLowerCase(),
+                        })}
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-4">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="list-item-box flex items-center justify-between">
+                            <div>
+                                <p className="text-sm font-medium">
+                                    {t('finance.prescriptionMedicineSales')}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                    {t('finance.billedItems', {
+                                        count: String(
+                                            displayFinance.medicineSales
+                                                .prescriptionCount,
+                                        ),
+                                    })}
+                                </p>
+                            </div>
+                            <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+                                {formatCurrency(
+                                    displayFinance.medicineSales.prescription,
+                                )}
+                            </span>
+                        </div>
+                        <div className="list-item-box flex items-center justify-between">
+                            <div>
+                                <p className="text-sm font-medium">
+                                    {t('finance.overTheCounterSales')}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                    {t('finance.salesCount', {
+                                        count: String(
+                                            displayFinance.medicineSales
+                                                .overTheCounterCount,
+                                        ),
+                                    })}
+                                </p>
+                            </div>
+                            <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+                                {formatCurrency(
+                                    displayFinance.medicineSales.overTheCounter,
+                                )}
+                            </span>
+                        </div>
+                    </div>
+
+                    <Separator />
+
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <div>
+                            <p className="text-xs text-muted-foreground">
+                                {t('finance.totalMedicineSales')}
+                            </p>
+                            <p className="text-lg font-bold text-emerald-700 dark:text-emerald-300">
+                                {formatCurrency(
+                                    displayFinance.medicineSales.total,
+                                )}
+                            </p>
+                        </div>
+                        <div>
+                            <p className="text-xs text-muted-foreground">
+                                {t('finance.consultationFees')}
+                            </p>
+                            <p className="text-lg font-bold">
+                                {formatCurrency(
+                                    displayFinance.consultationFees.total,
+                                )}
+                            </p>
+                        </div>
+                        <div>
+                            <p className="text-xs text-muted-foreground">
+                                {t('finance.labRevenue')}
+                            </p>
+                            <p className="text-lg font-bold">
+                                {formatCurrency(displayFinance.labRevenue)}
+                            </p>
+                        </div>
+                        <div>
+                            <p className="text-xs text-muted-foreground">
+                                {t('finance.totalRevenue')}
+                            </p>
+                            <p className="text-lg font-bold text-blue-700 dark:text-blue-300">
+                                {formatCurrency(displayFinance.totalRevenue)}
+                            </p>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+
+            <Card className="overflow-hidden border-l-4 border-l-violet-500 transition-shadow duration-300 hover:shadow-lg">
+                <CardHeader className="flex flex-row items-center justify-between bg-violet-50/50 pb-3 dark:bg-violet-950/10">
+                    <div>
+                        <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                            <IconUsers className="h-5 w-5 text-violet-500" />
+                            {t('finance.doctorShares')}
+                        </CardTitle>
+                        <CardDescription>
+                            {t('finance.doctorSharesDescription')}
+                        </CardDescription>
+                    </div>
+                    <div className="text-right">
+                        <div className="text-xl font-bold text-violet-700 dark:text-violet-300">
+                            {formatCurrency(displayFinance.doctorSharesTotal)}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                            {t('finance.totalPayable')}
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent className="pt-4">
+                    {displayFinance.doctorShares.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed py-8 text-center text-muted-foreground">
+                            <IconUsers className="h-8 w-8 opacity-40" />
+                            <p className="text-sm">{t('finance.noDoctors')}</p>
+                        </div>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <DataTable>
+                                <DataTableHeader>
+                                    <DataTableRow>
+                                        <DataTableHead>
+                                            {t('finance.doctor')}
+                                        </DataTableHead>
+                                        <DataTableHead className="text-right">
+                                            {t('finance.consultations')}
+                                        </DataTableHead>
+                                        <DataTableHead className="text-right">
+                                            {t('finance.consultationRevenue')}
+                                        </DataTableHead>
+                                        <DataTableHead className="text-right">
+                                            {t('finance.sharePercentage')}
+                                        </DataTableHead>
+                                        <DataTableHead className="text-right">
+                                            {t('finance.shareAmount')}
+                                        </DataTableHead>
+                                    </DataTableRow>
+                                </DataTableHeader>
+                                <DataTableBody>
+                                    {displayFinance.doctorShares.map(
+                                        (doctor) => (
+                                            <DataTableRow key={doctor.id}>
+                                                <DataTableCell className="font-medium">
+                                                    {doctor.name}
+                                                </DataTableCell>
+                                                <DataTableCell className="text-right">
+                                                    {doctor.consultation_count}
+                                                </DataTableCell>
+                                                <DataTableCell className="text-right">
+                                                    {formatCurrency(
+                                                        doctor.consultation_revenue,
+                                                    )}
+                                                </DataTableCell>
+                                                <DataTableCell className="text-right">
+                                                    {doctor.share_percentage.toFixed(
+                                                        2,
+                                                    )}
+                                                    %
+                                                </DataTableCell>
+                                                <DataTableCell className="text-right font-semibold text-violet-700 dark:text-violet-300">
+                                                    {formatCurrency(
+                                                        doctor.share_amount,
+                                                    )}
+                                                </DataTableCell>
+                                            </DataTableRow>
+                                        ),
+                                    )}
+                                </DataTableBody>
+                            </DataTable>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+
+            <div className="grid gap-6 lg:grid-cols-2">
+                <Card className="transition-shadow duration-300 hover:shadow-lg">
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                            <IconPackage className="h-5 w-5 text-emerald-500" />
+                            {t('finance.medicineSalesDetails')}
+                        </CardTitle>
+                        <CardDescription>
+                            {t('finance.medicineSalesDetailsDescription')}
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        {displayFinance.medicineSalesDetails.length === 0 ? (
+                            <div className="flex h-40 flex-col items-center justify-center rounded-lg border border-dashed text-center text-muted-foreground">
+                                <IconPackage className="mb-2 h-8 w-8 opacity-50" />
+                                <p className="text-sm">
+                                    {t('finance.noMedicineSales')}
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="max-h-96 overflow-auto">
+                                <DataTable>
+                                    <DataTableHeader>
+                                        <DataTableRow>
+                                            <DataTableHead>
+                                                {t('finance.medicine')}
+                                            </DataTableHead>
+                                            <DataTableHead className="text-right">
+                                                {t('finance.quantitySold')}
+                                            </DataTableHead>
+                                            <DataTableHead className="text-right">
+                                                {t('finance.saleCost')}
+                                            </DataTableHead>
+                                            <DataTableHead className="text-right">
+                                                {t('finance.revenue')}
+                                            </DataTableHead>
+                                            <DataTableHead className="text-right">
+                                                {t('finance.profit')}
+                                            </DataTableHead>
+                                        </DataTableRow>
+                                    </DataTableHeader>
+                                    <DataTableBody>
+                                        {displayFinance.medicineSalesDetails.map(
+                                            (medicine) => (
+                                                <DataTableRow
+                                                    key={medicine.name}
+                                                >
+                                                    <DataTableCell className="font-medium">
+                                                        {medicine.name}
+                                                    </DataTableCell>
+                                                    <DataTableCell className="text-right">
+                                                        {medicine.quantity}
+                                                    </DataTableCell>
+                                                    <DataTableCell className="text-right">
+                                                        {formatCurrency(
+                                                            medicine.cost,
+                                                        )}
+                                                    </DataTableCell>
+                                                    <DataTableCell className="text-right">
+                                                        {formatCurrency(
+                                                            medicine.revenue,
+                                                        )}
+                                                    </DataTableCell>
+                                                    <DataTableCell
+                                                        className={cn(
+                                                            'text-right font-semibold',
+                                                            medicine.profit >= 0
+                                                                ? 'text-emerald-700 dark:text-emerald-300'
+                                                                : 'text-rose-700 dark:text-rose-300',
+                                                        )}
+                                                    >
+                                                        {formatCurrency(
+                                                            medicine.profit,
+                                                        )}
+                                                    </DataTableCell>
+                                                </DataTableRow>
+                                            ),
+                                        )}
+                                    </DataTableBody>
+                                </DataTable>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+
+                <Card className="transition-shadow duration-300 hover:shadow-lg">
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                            <IconCoin className="h-5 w-5 text-amber-500" />
+                            {t('finance.medicinePurchaseDetails')}
+                        </CardTitle>
+                        <CardDescription>
+                            {t('finance.medicinePurchaseDetailsDescription')}
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        {displayFinance.medicinePurchaseDetails.length ===
+                        0 ? (
+                            <div className="flex h-40 flex-col items-center justify-center rounded-lg border border-dashed text-center text-muted-foreground">
+                                <IconCoin className="mb-2 h-8 w-8 opacity-50" />
+                                <p className="text-sm">
+                                    {t('finance.noMedicinePurchases')}
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="max-h-96 overflow-auto">
+                                <DataTable>
+                                    <DataTableHeader>
+                                        <DataTableRow>
+                                            <DataTableHead>
+                                                {t('finance.medicine')}
+                                            </DataTableHead>
+                                            <DataTableHead className="text-right">
+                                                {t('finance.quantityPurchased')}
+                                            </DataTableHead>
+                                            <DataTableHead className="text-right">
+                                                {t('finance.purchaseOrders')}
+                                            </DataTableHead>
+                                            <DataTableHead className="text-right">
+                                                {t('finance.cost')}
+                                            </DataTableHead>
+                                            <DataTableHead className="text-right">
+                                                {t('finance.expectedSaleValue')}
+                                            </DataTableHead>
+                                            <DataTableHead className="text-right">
+                                                {t('finance.expectedProfit')}
+                                            </DataTableHead>
+                                        </DataTableRow>
+                                    </DataTableHeader>
+                                    <DataTableBody>
+                                        {displayFinance.medicinePurchaseDetails.map(
+                                            (medicine) => (
+                                                <DataTableRow
+                                                    key={medicine.name}
+                                                >
+                                                    <DataTableCell className="font-medium">
+                                                        {medicine.name}
+                                                    </DataTableCell>
+                                                    <DataTableCell className="text-right">
+                                                        {medicine.quantity}
+                                                    </DataTableCell>
+                                                    <DataTableCell className="text-right">
+                                                        {medicine.purchases}
+                                                    </DataTableCell>
+                                                    <DataTableCell className="text-right">
+                                                        {formatCurrency(
+                                                            medicine.cost,
+                                                        )}
+                                                    </DataTableCell>
+                                                    <DataTableCell className="text-right">
+                                                        {formatCurrency(
+                                                            medicine.expected_sale_value,
+                                                        )}
+                                                    </DataTableCell>
+                                                    <DataTableCell
+                                                        className={cn(
+                                                            'text-right font-semibold',
+                                                            medicine.expected_profit >=
+                                                                0
+                                                                ? 'text-emerald-700 dark:text-emerald-300'
+                                                                : 'text-rose-700 dark:text-rose-300',
+                                                        )}
+                                                    >
+                                                        {formatCurrency(
+                                                            medicine.expected_profit,
+                                                        )}
+                                                    </DataTableCell>
+                                                </DataTableRow>
+                                            ),
+                                        )}
+                                    </DataTableBody>
+                                </DataTable>
+                            </div>
+                        )}
+                    </CardContent>
+                </Card>
+            </div>
 
             <div className="grid gap-6 lg:grid-cols-2">
                 <Card className="transition-shadow duration-300 hover:shadow-lg">

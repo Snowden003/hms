@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\LaravelPdf\Facades\Pdf;
@@ -42,7 +43,7 @@ class OverTheCounterSaleController extends Controller
             'medicines' => Medicine::query()
                 ->where('stock_quantity', '>', 0)
                 ->orderBy('name')
-                ->get(['id', 'name', 'unit', 'stock_quantity', 'unit_price']),
+                ->get(['id', 'name', 'code', 'unit', 'stock_quantity', 'unit_price']),
         ]);
     }
 
@@ -59,22 +60,30 @@ class OverTheCounterSaleController extends Controller
             'items.*.quantity' => ['required', 'numeric', 'min:0.01'],
         ]);
 
-        DB::transaction(function () use ($validated) {
+        DB::transaction(function () use ($validated, $request) {
             $sale = OverTheCounterSale::create([
-                'sale_number' => 'OTC-' . now()->format('YmdHis') . '-' . rand(1000, 9999),
+                'sale_number' => 'OTC-'.now()->format('YmdHis').'-'.rand(1000, 9999),
                 'customer_name' => $validated['customer_name'],
                 'customer_phone' => $validated['customer_phone'] ?? null,
-                'status' => 'pending_payment',
+                'status' => 'paid',
+                'paid_at' => now(),
                 'total_amount' => 0,
             ]);
 
             $total = 0;
 
-            foreach ($validated['items'] as $item) {
+            foreach ($validated['items'] as $index => $item) {
                 /** @var Medicine $medicine */
-                $medicine = Medicine::query()->findOrFail($item['medicine_id']);
+                $medicine = Medicine::query()->lockForUpdate()->findOrFail($item['medicine_id']);
                 $unitPrice = (float) $medicine->unit_price;
                 $quantity = (float) $item['quantity'];
+
+                if ($medicine->stock_quantity < $quantity) {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.quantity" => "Only {$medicine->stock_quantity} {$medicine->unit} of {$medicine->name} available in stock.",
+                    ]);
+                }
+
                 $itemTotal = $unitPrice * $quantity;
                 $total += $itemTotal;
 
@@ -84,13 +93,42 @@ class OverTheCounterSaleController extends Controller
                     'unit_price' => $unitPrice,
                     'total_price' => $itemTotal,
                 ]);
+
+                $medicine->decrement('stock_quantity', $quantity);
             }
 
-            $sale->update(['total_amount' => $total]);
+            $sale->update([
+                'total_amount' => $total,
+                'dispensed_at' => now(),
+                'dispensed_by' => $request->user()->id,
+            ]);
         });
 
-        return redirect()->route('prescriptions.index')
-            ->with('status', 'Sale request sent to reception for payment.');
+        return redirect()->route('over-the-counter-sales.index')
+            ->with('status', 'Sale recorded and medicine stock updated.');
+    }
+
+    /**
+     * Remove the specified over-the-counter sale.
+     */
+    public function destroy(OverTheCounterSale $sale): RedirectResponse
+    {
+        DB::transaction(function () use ($sale) {
+            if ($sale->dispensed_at !== null) {
+                $sale->load('items.medicine');
+
+                foreach ($sale->items as $item) {
+                    $item->medicine->increment('stock_quantity', (float) $item->quantity);
+                }
+            }
+
+            $sale->delete();
+        });
+
+        Storage::disk('public')->delete("receipts/otc-{$sale->id}.pdf");
+
+        return redirect()->route('over-the-counter-sales.index')
+            ->with('status', 'Sale deleted and stock restored.');
     }
 
     /**
@@ -98,6 +136,11 @@ class OverTheCounterSaleController extends Controller
      */
     public function pay(Request $request, OverTheCounterSale $sale): RedirectResponse
     {
+        if ($sale->status !== 'pending_payment') {
+            return redirect()->route('dashboards.reception')
+                ->with('error', 'This sale has already been completed.');
+        }
+
         $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01', "max:{$sale->total_amount}"],
         ]);
@@ -118,6 +161,11 @@ class OverTheCounterSaleController extends Controller
      */
     public function dispense(Request $request, OverTheCounterSale $sale): RedirectResponse
     {
+        if ($sale->dispensed_at !== null) {
+            return redirect()->route('prescriptions.index')
+                ->with('error', 'This sale has already been completed.');
+        }
+
         if ($sale->status !== 'paid') {
             return redirect()->route('prescriptions.index')
                 ->with('error', 'Sale must be paid before dispensing.');

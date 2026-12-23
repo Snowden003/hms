@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\VisitType;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,7 +20,7 @@ class StorePatientRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -31,7 +32,7 @@ class StorePatientRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:50'],
             'gender' => ['nullable', 'string', 'in:male,female,other'],
 
-            'service_type' => ['required', 'string', 'in:' . $visitTypes],
+            'service_type' => ['required', 'string', 'in:'.$visitTypes],
             'doctor_id' => [
                 Rule::requiredIf($this->input('service_type') === VisitType::DoctorVisit->value),
                 'nullable',

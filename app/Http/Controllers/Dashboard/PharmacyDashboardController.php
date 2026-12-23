@@ -9,6 +9,7 @@ use App\Models\OverTheCounterSale;
 use App\Models\OverTheCounterSaleItem;
 use App\Models\Prescription;
 use App\Models\PrescriptionItem;
+use App\Services\AI\PurchaseSalesAgent;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Carbon\CarbonPeriod;
@@ -33,6 +34,7 @@ class PharmacyDashboardController extends Controller
             'totals' => $this->getTotals(),
             'topMedicine' => $this->getTopMedicine($start, $end),
             'inventoryValue' => $this->getInventoryValue(),
+            'inventorySaleValue' => $this->getInventorySaleValue(),
             'lowStockMedicines' => Medicine::whereColumn('stock_quantity', '<=', 'reorder_level')
                 ->orderBy('stock_quantity')
                 ->take(10)
@@ -48,6 +50,7 @@ class PharmacyDashboardController extends Controller
                 ->take(20)
                 ->get(),
             'charts' => $this->getCharts($period),
+            'aiAgent' => (new PurchaseSalesAgent)->calculateAll($start, $end),
         ]);
     }
 
@@ -125,7 +128,8 @@ class PharmacyDashboardController extends Controller
             ->sum('invoices.total_amount');
 
         $otcSales = (float) OverTheCounterSale::query()
-            ->where('status', 'paid')
+            ->whereIn('status', ['paid', 'dispensed'])
+            ->whereNotNull('paid_at')
             ->whereBetween('paid_at', [$start, $end])
             ->sum('total_amount');
 
@@ -146,7 +150,8 @@ class PharmacyDashboardController extends Controller
 
         $otcItems = (float) OverTheCounterSaleItem::query()
             ->join('over_the_counter_sales', 'over_the_counter_sales.id', '=', 'over_the_counter_sale_items.over_the_counter_sale_id')
-            ->where('over_the_counter_sales.status', 'paid')
+            ->whereIn('over_the_counter_sales.status', ['paid', 'dispensed'])
+            ->whereNotNull('over_the_counter_sales.paid_at')
             ->whereBetween('over_the_counter_sales.paid_at', [$start, $end])
             ->sum('over_the_counter_sale_items.quantity');
 
@@ -171,7 +176,8 @@ class PharmacyDashboardController extends Controller
 
         $otcQuantities = OverTheCounterSaleItem::query()
             ->join('over_the_counter_sales', 'over_the_counter_sales.id', '=', 'over_the_counter_sale_items.over_the_counter_sale_id')
-            ->where('over_the_counter_sales.status', 'paid')
+            ->whereIn('over_the_counter_sales.status', ['paid', 'dispensed'])
+            ->whereNotNull('over_the_counter_sales.paid_at')
             ->whereBetween('over_the_counter_sales.paid_at', [$start, $end])
             ->selectRaw('over_the_counter_sale_items.medicine_id, SUM(over_the_counter_sale_items.quantity) as total_quantity')
             ->groupBy('over_the_counter_sale_items.medicine_id')
@@ -210,13 +216,25 @@ class PharmacyDashboardController extends Controller
     }
 
     /**
-     * Calculate the total value of medicines currently in stock.
+     * Calculate the total purchase cost of medicines currently in stock.
      */
     private function getInventoryValue(): float
     {
-        return (float) Medicine::query()
-            ->select(DB::raw('SUM(stock_quantity * unit_price) as total'))
-            ->value('total');
+        return round((float) Medicine::query()
+            ->where('stock_quantity', '>', 0)
+            ->select(DB::raw('COALESCE(SUM(stock_quantity * purchase_price), 0) as total'))
+            ->value('total'), 2);
+    }
+
+    /**
+     * Calculate the expected selling value of medicines currently in stock.
+     */
+    private function getInventorySaleValue(): float
+    {
+        return round((float) Medicine::query()
+            ->where('stock_quantity', '>', 0)
+            ->select(DB::raw('COALESCE(SUM(stock_quantity * sale_price), 0) as total'))
+            ->value('total'), 2);
     }
 
     /**
@@ -272,7 +290,8 @@ class PharmacyDashboardController extends Controller
         // Aggregate sales from paid OTC sales.
         OverTheCounterSale::query()
             ->select('paid_at', 'total_amount')
-            ->where('status', 'paid')
+            ->whereIn('status', ['paid', 'dispensed'])
+            ->whereNotNull('paid_at')
             ->whereDate('paid_at', '>=', $windowStart)
             ->orderBy('paid_at')
             ->chunk(500, function ($sales) use (&$buckets, $period): void {

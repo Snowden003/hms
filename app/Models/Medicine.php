@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Casts\StockQuantityCast;
 use Database\Factories\MedicineFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -19,20 +22,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $company
  * @property string|null $dosage
  * @property string $unit
- * @property int $stock_quantity
+ * @property int|float $stock_quantity
  * @property int $reorder_level
  * @property string|float $unit_price
  * @property string|float $purchase_price
  * @property string|float $sale_price
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- *
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property-read MedicineFamily|null $family
- * @property-read \Illuminate\Database\Eloquent\Collection<int, MedicinePurchase> $purchases
- * @property-read \Illuminate\Database\Eloquent\Collection<int, OverTheCounterSaleItem> $overTheCounterSaleItems
- * @property-read \Illuminate\Database\Eloquent\Collection<int, PrescriptionItem> $prescriptionItems
+ * @property-read Collection<int, MedicinePurchase> $purchases
+ * @property-read Collection<int, OverTheCounterSaleItem> $overTheCounterSaleItems
+ * @property-read Collection<int, PrescriptionItem> $prescriptionItems
  */
-#[Fillable(['name', 'code', 'category', 'medicine_family_id', 'type', 'company', 'dosage', 'unit', 'stock_quantity', 'reorder_level', 'unit_price', 'purchase_price', 'sale_price'])]
+#[Fillable(['name', 'code', 'page_number', 'manufacturing_date', 'expiration_date', 'category', 'medicine_family_id', 'type', 'company', 'dosage', 'unit', 'stock_quantity', 'reorder_level', 'unit_price', 'purchase_price', 'sale_price'])]
 class Medicine extends Model
 {
     /** @use HasFactory<MedicineFactory> */
@@ -49,8 +51,10 @@ class Medicine extends Model
             'unit_price' => 'decimal:2',
             'purchase_price' => 'decimal:2',
             'sale_price' => 'decimal:2',
-            'stock_quantity' => 'integer',
+            'stock_quantity' => StockQuantityCast::class,
             'reorder_level' => 'integer',
+            'manufacturing_date' => 'date',
+            'expiration_date' => 'date',
         ];
     }
 

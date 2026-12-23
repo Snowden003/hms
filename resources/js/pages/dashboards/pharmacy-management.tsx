@@ -279,10 +279,10 @@ export default function PharmacyManagement({
     }
 
     return (
-        <>
+        <div className="space-y-6 p-4 sm:p-6 lg:p-8">
             <Head title="Pharmacy Management" />
-            <div className="flex h-full flex-1 flex-col gap-6 overflow-x-auto rounded-xl p-4">
-                <div className="flex items-center justify-between">
+            <div className="flex flex-col gap-6">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight">
                             Pharmacy Management
@@ -519,7 +519,7 @@ export default function PharmacyManagement({
                         setAddOpen(v);
                     }}
                 >
-                    <DialogContent className="max-w-xl">
+                    <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
                         <DialogHeader>
                             <DialogTitle className="flex items-center gap-2">
                                 <Pill className="h-5 w-5" />
@@ -551,7 +551,7 @@ export default function PharmacyManagement({
                         }
                     }}
                 >
-                    <DialogContent className="max-w-lg">
+                    <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
                         <DialogHeader>
                             <DialogTitle className="flex items-center gap-2">
                                 <Pencil className="h-5 w-5" />
@@ -582,7 +582,7 @@ export default function PharmacyManagement({
                         }
                     }}
                 >
-                    <DialogContent className="max-w-sm">
+                    <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto">
                         <DialogHeader>
                             <DialogTitle className="flex items-center gap-2 text-destructive">
                                 <Trash2 className="h-5 w-5" />
@@ -611,7 +611,7 @@ export default function PharmacyManagement({
                     </DialogContent>
                 </Dialog>
             </div>
-        </>
+        </div>
     );
 }
 

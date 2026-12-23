@@ -31,8 +31,8 @@ export function PageHeader({
                     <Breadcrumbs breadcrumbs={breadcrumbs} />
                 </div>
             )}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div className="flex items-start gap-4">
+            <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+                <div className="flex min-w-0 items-start gap-4">
                     {Icon && (
                         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#EAF7FD] to-[#D3EEFA] text-brand-600 shadow-sm dark:from-brand-900/20 dark:to-brand-950/30">
                             <Icon className="h-6 w-6" />

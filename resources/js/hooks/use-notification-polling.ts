@@ -50,21 +50,26 @@ function getAudioContext(): AudioContext | null {
     if (typeof window === 'undefined') {
         return null;
     }
+
     if (!audioContext) {
         const AudioCtx =
             window.AudioContext ||
             (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+
         if (AudioCtx) {
             audioContext = new AudioCtx();
         }
     }
+
     return audioContext;
 }
 
 function unlockAudio(): void {
     soundUnlocked = true;
+
     try {
         const ctx = getAudioContext();
+
         if (ctx && ctx.state === 'suspended') {
             void ctx.resume();
         }
@@ -84,12 +89,15 @@ if (typeof window !== 'undefined') {
 function playSynthesizedChime(): void {
     try {
         const ctx = getAudioContext();
+
         if (!ctx) {
             return;
         }
+
         if (ctx.state === 'suspended') {
             void ctx.resume();
         }
+
         const now = ctx.currentTime;
 
         // Tone 1: 587.33 Hz (D5)
@@ -128,6 +136,7 @@ export function isSoundEnabled(): boolean {
 
 export function onSoundEnabledChange(cb: (enabled: boolean) => void): () => void {
     soundListeners.add(cb);
+
     return () => {
         soundListeners.delete(cb);
     };
@@ -135,10 +144,13 @@ export function onSoundEnabledChange(cb: (enabled: boolean) => void): () => void
 
 export function setNotificationSound(enabled: boolean): void {
     soundEnabled = enabled;
+
     if (typeof window !== 'undefined') {
         localStorage.setItem(SOUND_KEY, enabled ? '1' : '0');
     }
+
     notifySoundListeners();
+
     if (enabled) {
         unlockAudio();
         playNotificationSound();
@@ -147,6 +159,7 @@ export function setNotificationSound(enabled: boolean): void {
 
 export function toggleNotificationSound(): boolean {
     setNotificationSound(!soundEnabled);
+
     return soundEnabled;
 }
 
@@ -163,6 +176,7 @@ export function playNotificationSound(): void {
         const audio = new Audio('/notification.wav');
         audio.volume = 0.7;
         const playPromise = audio.play();
+
         if (playPromise !== undefined) {
             playPromise
                 .then(() => {
@@ -182,11 +196,15 @@ function getCsrfToken(): string {
     if (typeof document === 'undefined') {
         return '';
     }
+
     const metaTag = document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement | null;
+
     if (metaTag?.content) {
         return metaTag.content;
     }
+
     const match = document.cookie.match(/(^|;)\s*XSRF-TOKEN=([^;]+)/);
+
     return match ? decodeURIComponent(match[2]) : '';
 }
 
@@ -263,14 +281,17 @@ async function pollOnce(): Promise<void> {
             for (const n of data) {
                 seenIds.add(n.id);
             }
+
             globalNotifications = data;
             isInitialized = true;
             notifyStateListeners();
+
             return;
         }
 
         // Subsequent runs: find newly arrived notifications
         const newOnes: PushNotification[] = [];
+
         for (const n of data) {
             if (!seenIds.has(n.id)) {
                 seenIds.add(n.id);
@@ -320,6 +341,7 @@ function startPollingLoop(): void {
         if (pollerIntervalId !== null) {
             clearInterval(pollerIntervalId);
         }
+
         const interval = document.hidden ? BACKGROUND_TAB_INTERVAL_MS : ACTIVE_TAB_INTERVAL_MS;
         pollerIntervalId = setInterval(() => {
             void pollOnce();
@@ -330,6 +352,7 @@ function startPollingLoop(): void {
         if (!document.hidden) {
             void pollOnce();
         }
+
         schedule();
     };
 
@@ -370,6 +393,7 @@ export function useNotificationPolling({
         }
 
         notificationListeners.add(onNotification);
+
         return () => {
             notificationListeners.delete(onNotification);
         };

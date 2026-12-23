@@ -5,9 +5,10 @@ namespace App\Models;
 use Database\Factories\LabTestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -17,11 +18,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $notes
  * @property string $status
  * @property string $priority
- * @property \Illuminate\Support\Carbon|null $sample_collected_at
- * @property \Illuminate\Support\Carbon|null $completed_at
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
- *
+ * @property Carbon|null $sample_collected_at
+ * @property Carbon|null $completed_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property int|null $invoice_id
  * @property-read Visit $visit
  * @property-read User|null $doctor
@@ -37,6 +37,7 @@ class LabTest extends Model
     /**
      * Get the attributes that should be cast.
      *PE
+     *
      * @return array<string, string>
      */
     protected function casts(): array

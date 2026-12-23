@@ -50,7 +50,6 @@ class PurchaseTest extends TestCase
                 'medicine_id' => $medicine->id,
                 'quantity' => 20,
                 'unit_price' => 10.00,
-                'supplier' => 'Test Supplier',
                 'purchased_at' => now()->format('Y-m-d H:i:s'),
             ])
             ->assertRedirect(route('purchases.index'));
@@ -60,7 +59,6 @@ class PurchaseTest extends TestCase
             'quantity' => 20.00,
             'unit_price' => 10.00,
             'total_price' => 200.00,
-            'supplier' => 'Test Supplier',
         ]);
 
         $this->assertDatabaseHas('medicines', [

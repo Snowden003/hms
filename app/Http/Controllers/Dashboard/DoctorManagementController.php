@@ -34,6 +34,7 @@ class DoctorManagementController extends Controller
                 'phone' => $doctor->phone,
                 'license_number' => $doctor->license_number,
                 'consultation_fee' => $doctor->consultation_fee,
+                'share_percentage' => (float) $doctor->share_percentage,
                 'visits_today' => Visit::where('doctor_id', $doctor->id)->whereDate('created_at', today())->count(),
                 'visits_week' => Visit::where('doctor_id', $doctor->id)->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()])->count(),
                 'visits_month' => Visit::where('doctor_id', $doctor->id)->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()])->count(),
@@ -61,10 +62,11 @@ class DoctorManagementController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'specialty' => ['required', 'string', 'in:' . implode(',', array_column(DoctorSpecialty::cases(), 'value'))],
-            'shift' => ['required', 'string', 'in:' . implode(',', array_column(DoctorShift::cases(), 'value'))],
+            'specialty' => ['required', 'string', 'in:'.implode(',', array_column(DoctorSpecialty::cases(), 'value'))],
+            'shift' => ['required', 'string', 'in:'.implode(',', array_column(DoctorShift::cases(), 'value'))],
             'phone' => ['nullable', 'string', 'max:30'],
             'consultation_fee' => ['nullable', 'integer', 'min:0'],
+            'share_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'email' => ['required', 'email', 'unique:users,email'],
         ]);
 
@@ -77,6 +79,7 @@ class DoctorManagementController extends Controller
             'shift' => $validated['shift'],
             'phone' => $validated['phone'] ?? null,
             'consultation_fee' => $validated['consultation_fee'] ?? null,
+            'share_percentage' => $validated['share_percentage'] ?? 0,
             'role' => UserRole::Doctor,
             'password' => Hash::make($plainPassword),
         ]);
@@ -96,12 +99,15 @@ class DoctorManagementController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'specialty' => ['required', 'string', 'in:' . implode(',', array_column(DoctorSpecialty::cases(), 'value'))],
-            'shift' => ['required', 'string', 'in:' . implode(',', array_column(DoctorShift::cases(), 'value'))],
+            'specialty' => ['required', 'string', 'in:'.implode(',', array_column(DoctorSpecialty::cases(), 'value'))],
+            'shift' => ['required', 'string', 'in:'.implode(',', array_column(DoctorShift::cases(), 'value'))],
             'phone' => ['nullable', 'string', 'max:30'],
             'consultation_fee' => ['nullable', 'integer', 'min:0'],
-            'email' => ['required', 'email', 'unique:users,email,' . $doctor->id],
+            'share_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'email' => ['required', 'email', 'unique:users,email,'.$doctor->id],
         ]);
+
+        $validated['share_percentage'] ??= 0;
 
         $doctor->update($validated);
 

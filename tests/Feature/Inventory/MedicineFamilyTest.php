@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Inventory;
 
-use App\Enums\UserRole;
 use App\Models\MedicineFamily;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;

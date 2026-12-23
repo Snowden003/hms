@@ -1,9 +1,11 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
     IconBell,
+    IconBrain,
     IconBuildingHospital,
     IconCalendarEvent,
     IconCalendarTime,
+    IconCashRegister,
     IconClipboardList,
     IconFlask,
     IconHelpCircle,
@@ -12,8 +14,8 @@ import {
     IconPackage,
     IconPill,
     IconReceiptDollar,
+    IconShoppingCart,
     IconStethoscope,
-    IconTruck,
     IconUserHeart,
     IconUsers,
     IconWallet,
@@ -37,8 +39,10 @@ import {
 import { useI18n } from '@/i18n';
 import { toUrl } from '@/lib/utils';
 import { dashboard } from '@/routes';
+import { index as appointments } from '@/routes/appointments';
 import {
     admin,
+    aiAgent,
     doctor,
     doctors,
     laboratory,
@@ -57,10 +61,13 @@ import {
 } from '@/routes/invoices';
 import { index as labTests } from '@/routes/lab-tests';
 import { index as notifications } from '@/routes/notifications';
+import {
+    create as salesCreate,
+    index as salesIndex,
+} from '@/routes/over-the-counter-sales';
 import { index as patients } from '@/routes/patients';
 import { index as prescriptions } from '@/routes/prescriptions';
-import { index as suppliers } from '@/routes/suppliers';
-import { index as appointments } from '@/routes/appointments';
+import { index as purchasesIndex } from '@/routes/purchases';
 import { index as visits } from '@/routes/visits';
 import type { NavItem } from '@/types';
 
@@ -157,13 +164,6 @@ const mainNavItems: NavItem[] = [
         group: 'Staff & Services',
     },
     {
-        title: 'Suppliers',
-        href: suppliers(),
-        icon: IconTruck,
-        roles: ['pharmacist', 'receptionist', 'admin'],
-        group: 'Staff & Services',
-    },
-    {
         title: 'Doctor',
         href: doctor(),
         icon: IconStethoscope,
@@ -204,6 +204,34 @@ const mainNavItems: NavItem[] = [
         icon: IconPill,
         roles: ['pharmacist', 'admin'],
         group: 'Overview',
+    },
+    {
+        title: 'AI Agent',
+        href: aiAgent(),
+        icon: IconBrain,
+        roles: ['pharmacist', 'admin'],
+        group: 'Overview',
+    },
+    {
+        title: 'Sales',
+        href: salesIndex(),
+        icon: IconShoppingCart,
+        roles: ['pharmacist', 'admin'],
+        group: 'Clinical',
+    },
+    {
+        title: 'Purchases',
+        href: purchasesIndex(),
+        icon: IconCashRegister,
+        roles: ['pharmacist', 'admin'],
+        group: 'Clinical',
+    },
+    {
+        title: 'Sell Medicine',
+        href: salesCreate(),
+        icon: IconShoppingCart,
+        roles: ['pharmacist', 'admin'],
+        group: 'Clinical',
     },
     {
         title: 'Inventory',
@@ -260,8 +288,10 @@ const titleToKey: Record<string, string> = {
     'Lab Tests': 'nav.labTests',
     Notifications: 'nav.notifications',
     Pharmacy: 'nav.pharmacy',
+    Sales: 'nav.sales',
+    Purchases: 'nav.purchases',
+    'Sell Medicine': 'nav.sellMedicine',
     Inventory: 'nav.inventory',
-    Suppliers: 'nav.suppliers',
     Appointments: 'nav.appointments',
     Laboratory: 'nav.laboratory',
 };

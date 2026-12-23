@@ -32,6 +32,8 @@ const statusMap: Record<string, string> = {
         'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-900/20 dark:text-rose-300 dark:border-rose-800',
     dispensed:
         'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-900/20 dark:text-sky-300 dark:border-sky-800',
+    sent:
+        'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-900/20 dark:text-sky-300 dark:border-sky-800',
     paid:
         'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-300 dark:border-emerald-800',
     waiting:
@@ -65,6 +67,7 @@ const dotMap: Record<string, string> = {
     completed: 'bg-emerald-500',
     cancelled: 'bg-rose-500',
     dispensed: 'bg-sky-500',
+    sent: 'bg-sky-500',
     paid: 'bg-emerald-500',
     waiting: 'bg-orange-500',
     'in-progress': 'bg-blue-500',
@@ -90,6 +93,7 @@ const statusKeyMap: Record<string, string> = {
     pending: 'statuses.pending',
     partial: 'statuses.partial',
     dispensed: 'statuses.dispensed',
+    sent: 'statuses.sent',
     active: 'statuses.active',
     inactive: 'statuses.inactive',
     'low-stock': 'statuses.low_stock',

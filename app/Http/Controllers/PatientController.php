@@ -431,18 +431,16 @@ class PatientController extends Controller
     private function generateReceipt(Invoice $invoice): string
     {
         $path = $this->receiptPath($invoice);
-        $fullPath = Storage::disk('public')->path($path);
-
-        $directory = dirname($fullPath);
-        if (! is_dir($directory)) {
-            mkdir($directory, 0755, true);
-        }
-
         $invoice->loadMissing(['patient', 'visit.doctor', 'items']);
 
-        Pdf::view('pdfs.receipt', ['invoice' => $invoice])
-            ->paperSize(80, 200, 'mm')
-            ->save($fullPath);
+        $pdf = Pdf::view('pdfs.receipt', ['invoice' => $invoice])
+            ->paperSize(80, 200, 'mm');
+
+        if (config('laravel-pdf.driver') === 'browsershot') {
+            $pdf->withBrowsershot(fn ($b) => $b->windowSize(302, 756));
+        }
+
+        $pdf->disk('public', 'public')->save($path);
 
         return $path;
     }

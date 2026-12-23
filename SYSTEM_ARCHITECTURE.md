@@ -13,7 +13,7 @@ The **Hospital Management System (HMS)** is an enterprise healthcare management 
 The application unifies multi-department workflows into a cohesive, real-time ecosystem:
 - **Patient Intake & Registration**: Reception-managed registration, queue assignment, demographic and allergy profiling, visit creation, and initial consultation invoicing.
 - **Outpatient Clinical Workflow**: Doctor consultation portal, clinical notes, vital signs capture, ICD/diagnostic impressions, electronic prescriptions, and diagnostic lab test orders.
-- **Pharmacy & Pharmaceutical Supply Chain**: Drug catalog management with therapeutic families and dosage metadata, procurement & supplier purchase tracking, prescription fulfillment with automated inventory deduction, and direct over-the-counter (OTC) retail transactions.
+- **Pharmacy & Pharmaceutical Supply Chain**: Drug catalog management with therapeutic families and dosage metadata, procurement & medicine purchase tracking, prescription fulfillment with automated inventory deduction, and direct over-the-counter (OTC) retail transactions.
 - **Laboratory Information System (LIS)**: Medical lab order processing, sample collection lifecycle, test result entry with technician sign-off, and automated settlement dispatch to reception.
 - **Financial Accounting & Billing**: Unified multi-service billing (consultation fees, pharmacy items, laboratory tests), partial/complete payment workflows, cashier audit verification ("Payment Checks"), auto-generated thermal/PDF receipts, operating expense tracking, and periodic financial auditing reports.
 - **Dual Localization (i18n)**: Native bilingual support for English (`en`) and Dari/Persian (`prs`) with full RTL/LTR bidirectional UI adaptability.
@@ -193,7 +193,7 @@ sequenceDiagram
 
 ### 4.2. Pharmacy & Inventory Workflow
 1. **Cataloging**: Medicines are defined with unit pricing, purchase pricing, selling pricing, dosage units, stock alert thresholds (`reorder_level`), and associated `MedicineFamily`.
-2. **Purchasing**: Stock is replenished through `MedicinePurchase` records, tracking unit costs and supplier details.
+2. **Purchasing**: Stock is replenished through `MedicinePurchase` records, tracking unit costs and purchase dates.
 3. **Prescription Dispensing**:
    - Prescription received in queue.
    - Pharmacist reviews item availability.

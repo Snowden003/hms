@@ -271,6 +271,7 @@ function PeriodToggle({ value }: { value: Period }) {
         <div className="inline-flex rounded-xl border border-white/40 bg-card/60 p-1 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-900/60">
             {options.map((opt) => {
                 const isActive = value === opt;
+
                 return (
                     <button
                         key={opt}
@@ -438,13 +439,19 @@ export default function ReceptionDashboard({
 
     const formatSpecialty = useCallback(
         (specialty: string | null | undefined): string => {
-            if (!specialty) return t('dashboard.reception.generalPractice');
+            if (!specialty) {
+return t('dashboard.reception.generalPractice');
+}
+
             const key = specialty.toLowerCase().replace(/[-\s]/g, '_');
             const translated = t(`specialties.${key}`);
+
             if (translated && translated !== `specialties.${key}`) {
                 return translated;
             }
+
             const found = specialties.find((s) => s.value === specialty);
+
             return found?.label ?? specialty.replace(/_/g, ' ');
         },
         [t, specialties],
@@ -452,13 +459,19 @@ export default function ReceptionDashboard({
 
     const formatShift = useCallback(
         (shift: string | null | undefined): string => {
-            if (!shift) return t('dashboard.reception.fullDay');
+            if (!shift) {
+return t('dashboard.reception.fullDay');
+}
+
             const key = shift.toLowerCase().replace(/[-\s]/g, '_');
             const translated = t(`shifts.${key}`);
+
             if (translated && translated !== `shifts.${key}`) {
                 return translated;
             }
+
             const found = shifts.find((s) => s.value === shift);
+
             return found?.label ?? shift;
         },
         [t, shifts],
@@ -466,13 +479,19 @@ export default function ReceptionDashboard({
 
     const formatCategory = useCallback(
         (category: string | null | undefined): string => {
-            if (!category) return '';
+            if (!category) {
+return '';
+}
+
             const key = category.toLowerCase().replace(/[-\s]/g, '_');
             const translated = t(`expenseCategories.${key}`);
+
             if (translated && translated !== `expenseCategories.${key}`) {
                 return translated;
             }
+
             const found = expenseCategories.find((c) => c.value === category);
+
             return found?.label ?? category;
         },
         [t, expenseCategories],
@@ -525,6 +544,7 @@ export default function ReceptionDashboard({
         phone: '',
         license_number: '',
         consultation_fee: '',
+        share_percentage: '',
         email: '',
         password: '',
     });
@@ -554,6 +574,7 @@ export default function ReceptionDashboard({
 
     useEffect(() => {
         const urlParams = new URLSearchParams(window.location.search);
+
         if (urlParams.get('register') === '1') {
             setRegisterPatientOpen(true);
         }
@@ -578,6 +599,7 @@ export default function ReceptionDashboard({
             setCheckInData('doctor_id', '');
             setPreselectedDoctorId('');
         }
+
         setQuickCheckInOpen(true);
     }
 
@@ -674,32 +696,48 @@ export default function ReceptionDashboard({
 
     // Cashier filtered items
     const filteredPrescriptions = useMemo(() => {
-        if (!cashierSearch) return pendingPrescriptionPayments;
+        if (!cashierSearch) {
+return pendingPrescriptionPayments;
+}
+
         const q = cashierSearch.toLowerCase();
+
         return pendingPrescriptionPayments.filter(
             (p) => p.invoice_number.toLowerCase().includes(q) || p.patient.full_name.toLowerCase().includes(q)
         );
     }, [pendingPrescriptionPayments, cashierSearch]);
 
     const filteredLabBills = useMemo(() => {
-        if (!cashierSearch) return pendingLabPayments;
+        if (!cashierSearch) {
+return pendingLabPayments;
+}
+
         const q = cashierSearch.toLowerCase();
+
         return pendingLabPayments.filter(
             (l) => l.invoice.invoice_number.toLowerCase().includes(q) || l.visit.patient.full_name.toLowerCase().includes(q)
         );
     }, [pendingLabPayments, cashierSearch]);
 
     const filteredPendingGeneral = useMemo(() => {
-        if (!cashierSearch) return pendingPayments;
+        if (!cashierSearch) {
+return pendingPayments;
+}
+
         const q = cashierSearch.toLowerCase();
+
         return pendingPayments.filter(
             (i) => i.invoice_number.toLowerCase().includes(q) || i.patient.full_name.toLowerCase().includes(q)
         );
     }, [pendingPayments, cashierSearch]);
 
     const filteredRecent = useMemo(() => {
-        if (!cashierSearch) return recentPayments;
+        if (!cashierSearch) {
+return recentPayments;
+}
+
         const q = cashierSearch.toLowerCase();
+
         return recentPayments.filter(
             (r) => r.invoice_number.toLowerCase().includes(q) || r.patient.full_name.toLowerCase().includes(q)
         );
@@ -2068,6 +2106,26 @@ export default function ReceptionDashboard({
                                 placeholder="500"
                                 className="rounded-xl"
                             />
+                        </div>
+
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="doc-share">
+                                {t('doctors.sharePercentage')} (%)
+                            </Label>
+                            <Input
+                                id="doc-share"
+                                type="number"
+                                min={0}
+                                max={100}
+                                step="0.01"
+                                value={doctorData.share_percentage}
+                                onChange={(e) => setDoctorData('share_percentage', e.target.value)}
+                                placeholder="40"
+                                className="rounded-xl"
+                            />
+                            {doctorErrors.share_percentage && (
+                                <p className="text-sm text-destructive">{doctorErrors.share_percentage}</p>
+                            )}
                         </div>
 
                         <Separator />

@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Http\Controllers\AI\AgentChatController;
 use App\Http\Controllers\Api\MedicineSearchController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\AppointmentController;
@@ -23,11 +24,11 @@ use App\Http\Controllers\NotificationPageController;
 use App\Http\Controllers\OverTheCounterSaleController;
 use App\Http\Controllers\PatientController;
 use App\Http\Controllers\PrescriptionController;
-use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\VisitController;
 use App\Http\Controllers\WarehouseController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::redirect('/', '/login')->name('home');
 
@@ -93,6 +94,21 @@ Route::prefix('dashboards')->name('dashboards.')->middleware(['auth', 'verified'
     Route::get('pharmacy', PharmacyDashboardController::class)
         ->middleware('role:'.UserRole::Pharmacist->value)
         ->name('pharmacy');
+
+    Route::middleware('role:'.UserRole::Pharmacist->value.','.UserRole::Admin->value)
+        ->group(function () {
+            Route::get('ai-agent', function () {
+                return Inertia::render('ai-agent/index', [
+                    'agent' => [
+                        'name' => 'HMS AI Agent',
+                        'provider' => config('services.ai.provider', 'Google'),
+                        'model' => config('services.ai.model'),
+                    ],
+                ]);
+            })->name('ai-agent');
+            Route::post('ai-agent/chat', [AgentChatController::class, 'chat'])
+                ->name('ai-agent.chat');
+        });
 
     Route::get('pharmacy-management', PharmacyManagementController::class)
         ->middleware('role:'.UserRole::Receptionist->value)
@@ -176,13 +192,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->resource('purchases', MedicinePurchaseController::class)
         ->only(['index', 'create', 'store']);
 
-    Route::middleware('role:'.UserRole::Pharmacist->value.','.UserRole::Receptionist->value.','.UserRole::Admin->value)
-        ->group(function () {
-            Route::resource('suppliers', SupplierController::class);
-            Route::post('suppliers/{supplier}/payments', [SupplierController::class, 'recordPayment'])
-                ->name('suppliers.payments.store');
-        });
-
     Route::middleware('role:'.UserRole::Pharmacist->value.','.UserRole::Admin->value)
         ->resource('medicine-families', MedicineFamilyController::class)
         ->except(['show']);
@@ -237,7 +246,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware('role:'.UserRole::Pharmacist->value.','.UserRole::Admin->value)
         ->resource('over-the-counter-sales', OverTheCounterSaleController::class)
-        ->only(['index', 'create', 'store']);
+        ->parameters(['over-the-counter-sales' => 'sale'])
+        ->only(['index', 'create', 'store', 'destroy']);
 
     Route::post('over-the-counter-sales/{sale}/dispense', [OverTheCounterSaleController::class, 'dispense'])
         ->middleware('role:'.UserRole::Pharmacist->value.','.UserRole::Admin->value)

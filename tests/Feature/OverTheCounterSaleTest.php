@@ -58,14 +58,60 @@ class OverTheCounterSaleTest extends TestCase
                     ],
                 ],
             ])
-            ->assertRedirect(route('prescriptions.index'));
+            ->assertRedirect(route('over-the-counter-sales.index'));
+
+        $sale = OverTheCounterSale::query()
+            ->where('customer_name', 'Walk-in Customer')
+            ->firstOrFail();
+
+        $this->assertSame('paid', $sale->status);
+        $this->assertEquals(100.00, (float) $sale->total_amount);
+        $this->assertNotNull($sale->paid_at);
+        $this->assertNotNull($sale->dispensed_at);
+        $this->assertSame($pharmacist->id, $sale->dispensed_by);
 
         $this->assertDatabaseHas('over_the_counter_sales', [
+            'id' => $sale->id,
             'customer_name' => 'Walk-in Customer',
             'customer_phone' => '0700000000',
-            'status' => 'pending_payment',
+            'status' => 'paid',
             'total_amount' => 100.00,
         ]);
+
+        $this->assertDatabaseHas('over_the_counter_sale_items', [
+            'over_the_counter_sale_id' => $sale->id,
+            'medicine_id' => $medicine->id,
+            'quantity' => 2,
+        ]);
+
+        $this->assertSame(98, $medicine->fresh()->stock_quantity);
+    }
+
+    public function test_pharmacist_cannot_sell_more_stock_than_is_available(): void
+    {
+        $pharmacist = User::factory()->pharmacist()->create();
+        $medicine = Medicine::factory()->create([
+            'stock_quantity' => 3,
+            'unit_price' => 10.00,
+        ]);
+
+        $this->actingAs($pharmacist)
+            ->from(route('over-the-counter-sales.create'))
+            ->post(route('over-the-counter-sales.store'), [
+                'customer_name' => 'Walk-in Customer',
+                'items' => [
+                    [
+                        'medicine_id' => $medicine->id,
+                        'quantity' => 5,
+                    ],
+                ],
+            ])
+            ->assertRedirect(route('over-the-counter-sales.create'))
+            ->assertSessionHasErrors('items.0.quantity');
+
+        $this->assertDatabaseCount('over_the_counter_sales', 0);
+        $this->assertDatabaseCount('over_the_counter_sale_items', 0);
+        $this->assertSame(3, $medicine->fresh()->stock_quantity);
     }
 
     public function test_pharmacist_cannot_dispense_before_payment(): void
@@ -129,6 +175,28 @@ class OverTheCounterSaleTest extends TestCase
         ]);
     }
 
+    public function test_pharmacist_cannot_dispense_an_already_completed_sale(): void
+    {
+        $pharmacist = User::factory()->pharmacist()->create();
+        $medicine = Medicine::factory()->create(['stock_quantity' => 100]);
+        $sale = OverTheCounterSale::factory()->paid()->create([
+            'dispensed_at' => now(),
+        ]);
+        $sale->items()->create([
+            'medicine_id' => $medicine->id,
+            'quantity' => 5,
+            'unit_price' => (float) $medicine->unit_price,
+            'total_price' => 5 * (float) $medicine->unit_price,
+        ]);
+
+        $this->actingAs($pharmacist)
+            ->post(route('over-the-counter-sales.dispense', $sale))
+            ->assertRedirect(route('prescriptions.index'))
+            ->assertSessionHas('error');
+
+        $this->assertSame(100, $medicine->fresh()->stock_quantity);
+    }
+
     public function test_receptionist_can_download_receipt_for_paid_sale(): void
     {
         $receptionist = User::factory()->receptionist()->create();
@@ -138,6 +206,31 @@ class OverTheCounterSaleTest extends TestCase
             ->get(route('over-the-counter-sales.receipt', $sale))
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
+    }
+
+    public function test_pharmacist_can_delete_an_over_the_counter_sale(): void
+    {
+        $pharmacist = User::factory()->pharmacist()->create();
+        $medicine = Medicine::factory()->create(['stock_quantity' => 95]);
+        $sale = OverTheCounterSale::factory()->paid()->create([
+            'dispensed_at' => now(),
+        ]);
+        $sale->items()->create([
+            'medicine_id' => $medicine->id,
+            'quantity' => 5,
+            'unit_price' => (float) $medicine->unit_price,
+            'total_price' => 5 * (float) $medicine->unit_price,
+        ]);
+
+        $this->actingAs($pharmacist)
+            ->delete(route('over-the-counter-sales.destroy', $sale))
+            ->assertRedirect(route('over-the-counter-sales.index'));
+
+        $this->assertDatabaseMissing('over_the_counter_sales', ['id' => $sale->id]);
+        $this->assertDatabaseMissing('over_the_counter_sale_items', [
+            'over_the_counter_sale_id' => $sale->id,
+        ]);
+        $this->assertSame(100, $medicine->fresh()->stock_quantity);
     }
 
     public function test_prescriptions_page_loads_without_over_the_counter_sales_data(): void
@@ -154,5 +247,4 @@ class OverTheCounterSaleTest extends TestCase
                 ->missing('recentSales')
                 ->missing('medicines'));
     }
-
 }

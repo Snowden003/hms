@@ -24,15 +24,9 @@ class MedicinePurchaseFactory extends Factory
 
         return [
             'medicine_id' => Medicine::factory(),
-            'supplier_id' => null,
             'quantity' => $quantity,
             'unit_price' => $unitPrice,
             'total_price' => $totalPrice,
-            'supplier' => fake()->optional()->company(),
-            'payment_status' => 'paid',
-            'paid_amount' => $totalPrice,
-            'due_date' => null,
-            'invoice_reference' => 'INV-'.fake()->numerify('#####'),
             'purchased_at' => fake()->dateTimeBetween('-6 months', 'now'),
         ];
     }

@@ -405,6 +405,7 @@ class ReceptionDashboardController extends Controller
                 'phone' => $doctor->phone,
                 'license_number' => $doctor->license_number,
                 'consultation_fee' => $doctor->consultation_fee,
+                'share_percentage' => (float) $doctor->share_percentage,
                 'shift' => $doctor->shift?->value,
                 'visits_today' => $todayVisits,
                 'visits_week' => $weekVisits,
@@ -545,6 +546,7 @@ class ReceptionDashboardController extends Controller
             'phone' => ['nullable', 'string', 'max:30'],
             'license_number' => ['nullable', 'string', 'max:50'],
             'consultation_fee' => ['nullable', 'integer', 'min:0'],
+            'share_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'email' => ['required', 'email', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8'],
         ]);
@@ -557,6 +559,7 @@ class ReceptionDashboardController extends Controller
             'phone' => $validated['phone'] ?? null,
             'license_number' => $validated['license_number'] ?? null,
             'consultation_fee' => $validated['consultation_fee'] ?? null,
+            'share_percentage' => $validated['share_percentage'] ?? 0,
             'role' => UserRole::Doctor,
             'password' => Hash::make($validated['password']),
         ]);

@@ -33,7 +33,6 @@ interface Purchase {
     quantity: number;
     unit_price: number;
     total_price: number;
-    supplier: string | null;
     purchased_at: string;
 }
 
@@ -122,7 +121,6 @@ export default function PurchasesIndex({
                             <DataTableHeader>
                                 <DataTableRow>
                                     <DataTableHead>Medicine</DataTableHead>
-                                    <DataTableHead>Supplier</DataTableHead>
                                     <DataTableHead>Quantity</DataTableHead>
                                     <DataTableHead>Unit Price</DataTableHead>
                                     <DataTableHead className="text-right">
@@ -135,13 +133,6 @@ export default function PurchasesIndex({
                                     <DataTableRow key={purchase.id}>
                                         <DataTableCell className="font-medium uppercase">
                                             {purchase.medicine.name.toUpperCase()}
-                                        </DataTableCell>
-                                        <DataTableCell>
-                                            {purchase.supplier ?? (
-                                                <span className="text-muted-foreground">
-                                                    —
-                                                </span>
-                                            )}
                                         </DataTableCell>
                                         <DataTableCell>
                                             {purchase.quantity}{' '}

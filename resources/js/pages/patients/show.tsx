@@ -136,15 +136,22 @@ export default function PatientsShow({
     const [activeTab, setActiveTab] = useState<'timeline' | 'visits' | 'invoices'>('timeline');
 
     const filteredTimeline = timeline.filter((item) => {
-        if (timelineFilter === 'all') return true;
+        if (timelineFilter === 'all') {
+return true;
+}
+
         return item.type === timelineFilter;
     });
 
     const calculateAge = (dob: string | null) => {
-        if (!dob) return null;
+        if (!dob) {
+return null;
+}
+
         const birthDate = new Date(dob);
         const ageDifMs = Date.now() - birthDate.getTime();
         const ageDate = new Date(ageDifMs);
+
         return Math.abs(ageDate.getUTCFullYear() - 1970);
     };
 

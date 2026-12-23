@@ -274,7 +274,7 @@
             </td>
             <td class="report-meta">
                 <div class="report-title">Finance Report</div>
-                <div class="report-period">{{ ucfirst($period) }} Summary</div>
+                <div class="report-period">{{ $period === 'all' ? 'All Time Summary' : ucfirst($period).' Summary' }}</div>
                 <div class="report-generated">Generated on {{ now()->format('F j, Y') }}</div>
             </td>
         </tr>
@@ -311,13 +311,57 @@
             </td>
             <td>
                 <div class="details-label">Period</div>
-                <div class="details-value">{{ ucfirst($period) }}</div>
+                <div class="details-value">{{ $period === 'all' ? 'All Time' : ucfirst($period) }}</div>
             </td>
             <td>
                 <div class="details-label">Date Range</div>
-                <div class="details-value">{{ $start->format('Y-m-d') }} &ndash; {{ $end->format('Y-m-d') }}</div>
+                <div class="details-value">{{ $start && $end ? $start->format('Y-m-d').' – '.$end->format('Y-m-d') : 'All Recorded Dates' }}</div>
             </td>
         </tr>
+    </table>
+
+    {{-- REVENUE BREAKDOWN --}}
+    <div class="section-heading">Revenue Breakdown</div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="width: 60%;">Source</th>
+                <th style="width: 20%;" class="r">Items</th>
+                <th style="width: 20%;" class="r">Amount (AFN)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Prescription Medicine Sales</td>
+                <td class="r">{{ $finance['medicineSales']['prescriptionCount'] }}</td>
+                <td class="r">{{ number_format($finance['medicineSales']['prescription'], 2) }}</td>
+            </tr>
+            <tr>
+                <td>Over-the-Counter Sales</td>
+                <td class="r">{{ $finance['medicineSales']['overTheCounterCount'] }}</td>
+                <td class="r">{{ number_format($finance['medicineSales']['overTheCounter'], 2) }}</td>
+            </tr>
+            <tr>
+                <td class="font-bold">Total Medicine Sales</td>
+                <td class="r font-bold">—</td>
+                <td class="r font-bold">{{ number_format($finance['medicineSales']['total'], 2) }}</td>
+            </tr>
+            <tr>
+                <td>Consultation Fees</td>
+                <td class="r">{{ $finance['consultationFees']['count'] }}</td>
+                <td class="r">{{ number_format($finance['consultationFees']['total'], 2) }}</td>
+            </tr>
+            <tr>
+                <td>Laboratory Revenue</td>
+                <td class="r">—</td>
+                <td class="r">{{ number_format($finance['labRevenue'], 2) }}</td>
+            </tr>
+            <tr>
+                <td class="font-bold">Total Revenue</td>
+                <td class="r font-bold">—</td>
+                <td class="r font-bold text-positive">{{ number_format($finance['totalRevenue'], 2) }}</td>
+            </tr>
+        </tbody>
     </table>
 
     {{-- PROFIT & LOSS --}}
@@ -343,6 +387,10 @@
                 <td class="r">{{ number_format($finance['operatingExpenses'], 2) }}</td>
             </tr>
             <tr>
+                <td>Doctor Shares</td>
+                <td class="r">{{ number_format($finance['doctorSharesTotal'], 2) }}</td>
+            </tr>
+            <tr>
                 <td class="font-bold">Total Expenses</td>
                 <td class="r font-bold">{{ number_format($finance['totalExpenses'], 2) }}</td>
             </tr>
@@ -358,6 +406,131 @@
             </tr>
         </tbody>
     </table>
+
+    {{-- PHARMACY INVENTORY VALUATION --}}
+    <div class="section-heading">Pharmacy Inventory Valuation</div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th style="width: 20%;">Medicines</th>
+                <th style="width: 20%;" class="r">Units in Stock</th>
+                <th style="width: 20%;" class="r">Purchase Value (AFN)</th>
+                <th style="width: 20%;" class="r">Selling Value (AFN)</th>
+                <th style="width: 20%;" class="r">Potential Profit (AFN)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>{{ $finance['inventoryValuation']['medicineCount'] }}</td>
+                <td class="r">{{ number_format($finance['inventoryValuation']['totalUnits']) }}</td>
+                <td class="r">{{ number_format($finance['inventoryValuation']['purchaseValue'], 2) }}</td>
+                <td class="r">{{ number_format($finance['inventoryValuation']['saleValue'], 2) }}</td>
+                <td class="r font-bold {{ $finance['inventoryValuation']['potentialProfit'] >= 0 ? 'text-positive' : 'text-negative' }}">
+                    {{ number_format($finance['inventoryValuation']['potentialProfit'], 2) }}
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    {{-- DOCTOR SHARES --}}
+    <div class="section-heading">Doctor Shares</div>
+    @if (count($finance['doctorShares']) > 0)
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 32%;">Doctor</th>
+                    <th style="width: 14%;" class="r">Consultations</th>
+                    <th style="width: 20%;" class="r">Consultation Revenue</th>
+                    <th style="width: 14%;" class="r">Share %</th>
+                    <th style="width: 20%;" class="r">Share Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($finance['doctorShares'] as $doctor)
+                    <tr>
+                        <td>{{ $doctor['name'] }}</td>
+                        <td class="r">{{ $doctor['consultation_count'] }}</td>
+                        <td class="r">{{ number_format($doctor['consultation_revenue'], 2) }}</td>
+                        <td class="r">{{ number_format($doctor['share_percentage'], 2) }}%</td>
+                        <td class="r font-bold">{{ number_format($doctor['share_amount'], 2) }}</td>
+                    </tr>
+                @endforeach
+                <tr>
+                    <td class="font-bold">Total Payable</td>
+                    <td class="r font-bold">—</td>
+                    <td class="r font-bold">—</td>
+                    <td class="r font-bold">—</td>
+                    <td class="r font-bold">{{ number_format($finance['doctorSharesTotal'], 2) }}</td>
+                </tr>
+            </tbody>
+        </table>
+    @else
+        <div class="empty-state">No doctors registered for this period.</div>
+    @endif
+
+    {{-- MEDICINE SALES DETAIL --}}
+    <div class="section-heading">Medicine Sales Detail</div>
+    @if (count($finance['medicineSalesDetails']) > 0)
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 36%;">Medicine</th>
+                    <th style="width: 16%;" class="r">Quantity Sold</th>
+                    <th style="width: 16%;" class="r">Cost (AFN)</th>
+                    <th style="width: 16%;" class="r">Revenue (AFN)</th>
+                    <th style="width: 16%;" class="r">Profit (AFN)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($finance['medicineSalesDetails'] as $medicine)
+                    <tr>
+                        <td>{{ $medicine['name'] }}</td>
+                        <td class="r">{{ number_format($medicine['quantity'], 2) }}</td>
+                        <td class="r">{{ number_format($medicine['cost'], 2) }}</td>
+                        <td class="r">{{ number_format($medicine['revenue'], 2) }}</td>
+                        <td class="r font-bold {{ $medicine['profit'] >= 0 ? 'text-positive' : 'text-negative' }}">
+                            {{ number_format($medicine['profit'], 2) }}
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @else
+        <div class="empty-state">No medicine sales recorded for this period.</div>
+    @endif
+
+    {{-- MEDICINE PURCHASE DETAIL --}}
+    <div class="section-heading">Medicine Purchase Detail</div>
+    @if (count($finance['medicinePurchaseDetails']) > 0)
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 32%;">Medicine</th>
+                    <th style="width: 13%;" class="r">Quantity</th>
+                    <th style="width: 11%;" class="r">Purchases</th>
+                    <th style="width: 14%;" class="r">Cost (AFN)</th>
+                    <th style="width: 15%;" class="r">Selling Value (AFN)</th>
+                    <th style="width: 15%;" class="r">Expected Profit (AFN)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($finance['medicinePurchaseDetails'] as $medicine)
+                    <tr>
+                        <td>{{ $medicine['name'] }}</td>
+                        <td class="r">{{ number_format($medicine['quantity'], 2) }}</td>
+                        <td class="r">{{ $medicine['purchases'] }}</td>
+                        <td class="r">{{ number_format($medicine['cost'], 2) }}</td>
+                        <td class="r">{{ number_format($medicine['expected_sale_value'], 2) }}</td>
+                        <td class="r font-bold {{ $medicine['expected_profit'] >= 0 ? 'text-positive' : 'text-negative' }}">
+                            {{ number_format($medicine['expected_profit'], 2) }}
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @else
+        <div class="empty-state">No medicine purchases recorded for this period.</div>
+    @endif
 
     {{-- OPERATING EXPENSE BREAKDOWN --}}
     <div class="section-heading">Operating Expense Breakdown</div>

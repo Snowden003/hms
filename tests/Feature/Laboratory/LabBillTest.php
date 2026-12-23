@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Laboratory;
 
-use App\Enums\UserRole;
 use App\Models\Invoice;
 use App\Models\LabTest;
 use App\Models\User;
 use App\Models\Visit;
+use App\Notifications\LabBillNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -145,7 +145,7 @@ class LabBillTest extends TestCase
 
         Notification::assertSentTo(
             $receptionist,
-            \App\Notifications\LabBillNotification::class,
+            LabBillNotification::class,
             fn ($notification) => $notification->amount === 400.0 && $notification->labTest->id === $labTest->id
         );
     }

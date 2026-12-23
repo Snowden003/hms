@@ -28,6 +28,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $license_number
  * @property string|null $bio
  * @property int|null $consultation_fee
+ * @property string|float $share_percentage
  * @property DoctorShift|null $shift
  * @property UserRole $role
  * @property Carbon|null $email_verified_at
@@ -39,7 +40,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'last_name', 'email', 'username', 'role', 'password', 'specialty', 'phone', 'license_number', 'bio', 'consultation_fee', 'shift'])]
+#[Fillable(['name', 'last_name', 'email', 'username', 'role', 'password', 'specialty', 'phone', 'license_number', 'bio', 'consultation_fee', 'share_percentage', 'shift'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements PasskeyUser
 {
@@ -59,6 +60,7 @@ class User extends Authenticatable implements PasskeyUser
             'two_factor_confirmed_at' => 'datetime',
             'role' => UserRole::class,
             'shift' => DoctorShift::class,
+            'share_percentage' => 'decimal:2',
         ];
     }
 

@@ -92,7 +92,7 @@ interface Doctor {
 interface PatientOption {
     id: number;
     full_name: string;
-    mrn: string;
+    national_id: string | null;
     phone: string | null;
 }
 
@@ -112,7 +112,7 @@ interface AppointmentItem {
     patient: {
         id: number;
         full_name: string;
-        mrn: string;
+        national_id: string | null;
         phone: string | null;
         gender: string | null;
     };
@@ -137,7 +137,7 @@ interface TimeSlot {
         id: number;
         appointment_number: string;
         patient_name: string;
-        patient_mrn: string;
+        patient_national_id: string | null;
         patient_phone: string | null;
         status: string;
         status_label: string;
@@ -273,8 +273,12 @@ export default function AppointmentsIndex({
 
     // Load available slots dynamically when modal opens or doctor/date changes
     const fetchSlotsForBooking = async (docId: string, bookingDate: string) => {
-        if (!docId || !bookingDate) return;
+        if (!docId || !bookingDate) {
+return;
+}
+
         setIsLoadingSlots(true);
+
         try {
             const res = await fetch(
                 slotsRoute.url({
@@ -284,6 +288,7 @@ export default function AppointmentsIndex({
                     },
                 }),
             );
+
             if (res.ok) {
                 const data = await res.json();
                 setDynamicSlots(data.slots ?? []);
@@ -307,6 +312,7 @@ export default function AppointmentsIndex({
             reason: '',
         });
         setIsBookModalOpen(true);
+
         if (targetDocId && date) {
             fetchSlotsForBooking(targetDocId, date);
         }
@@ -344,7 +350,10 @@ export default function AppointmentsIndex({
     };
 
     const handleConfirmCancel = () => {
-        if (!appointmentToCancel) return;
+        if (!appointmentToCancel) {
+return;
+}
+
         router.patch(
             statusAppointmentRoute.url({ appointment: appointmentToCancel.id }),
             {
@@ -362,11 +371,15 @@ export default function AppointmentsIndex({
     };
 
     const filteredPatients = patients.filter((p) => {
-        if (!patientSearchQuery) return true;
+        if (!patientSearchQuery) {
+return true;
+}
+
         const q = patientSearchQuery.toLowerCase();
+
         return (
             p.full_name.toLowerCase().includes(q) ||
-            p.mrn.toLowerCase().includes(q) ||
+            (p.national_id?.toLowerCase().includes(q) ?? false) ||
             (p.phone && p.phone.toLowerCase().includes(q))
         );
     });
@@ -691,7 +704,7 @@ export default function AppointmentsIndex({
                                                                 {slot.appointment?.patient_name}
                                                             </span>
                                                             <span className="font-mono text-[10px] text-muted-foreground">
-                                                                {slot.appointment?.patient_mrn}
+                                                                {slot.appointment?.patient_national_id}
                                                             </span>
                                                         </div>
                                                         {slot.appointment?.patient_phone && (
@@ -787,7 +800,10 @@ export default function AppointmentsIndex({
                                                                         const foundApt = appointments.find(
                                                                             (a) => a.id === slot.appointment?.id,
                                                                         );
-                                                                        if (foundApt) openCancelModal(foundApt);
+
+                                                                        if (foundApt) {
+openCancelModal(foundApt);
+}
                                                                     }}
                                                                 >
                                                                     {t('appointments.cancelAppointment')}
@@ -844,7 +860,7 @@ export default function AppointmentsIndex({
                                                         </Link>
                                                     </div>
                                                     <div className="text-xs text-muted-foreground">
-                                                        {apt.patient.mrn} {apt.patient.phone ? `• ${apt.patient.phone}` : ''}
+                                                        {apt.patient.national_id} {apt.patient.phone ? `• ${apt.patient.phone}` : ''}
                                                     </div>
                                                 </DataTableCell>
                                                 <DataTableCell>
@@ -958,7 +974,7 @@ export default function AppointmentsIndex({
                                 <SelectContent className="max-h-56">
                                     {filteredPatients.map((p) => (
                                         <SelectItem key={p.id} value={String(p.id)}>
-                                            {p.full_name} ({p.mrn}) {p.phone ? `• ${p.phone}` : ''}
+                                            {p.full_name} ({p.national_id ?? '—'}) {p.phone ? `• ${p.phone}` : ''}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
@@ -1034,6 +1050,7 @@ export default function AppointmentsIndex({
                                         const isSelected =
                                             bookForm.start_time === s.start_time &&
                                             bookForm.end_time === s.end_time;
+
                                         return (
                                             <button
                                                 key={idx}

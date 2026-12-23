@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     AlertTriangle,
     Package,
@@ -6,6 +6,7 @@ import {
     TrendingUp,
     Warehouse,
 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { GradientStatCard } from '@/components/gradient-stat-card';
 import { Badge } from '@/components/ui/badge';
@@ -75,6 +76,33 @@ export default function WarehouseIndex({
     types,
     summary,
 }: Props) {
+    const [search, setSearch] = useState(filters.search ?? '');
+    const [type, setType] = useState(filters.type ?? 'all');
+
+    const handleSearch = useCallback(() => {
+        const params: Record<string, string> = {};
+
+        if (search.trim()) {
+            params.search = search.trim();
+        }
+
+        if (type && type !== 'all') {
+            params.type = type;
+        }
+
+        router.get(warehouseIndexRoute.url(), params, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
+    }, [search, type]);
+
+    useEffect(() => {
+        const timeout = setTimeout(handleSearch, 300);
+
+        return () => clearTimeout(timeout);
+    }, [handleSearch]);
+
     return (
         <>
             <Head title="Warehouse" />
@@ -139,19 +167,15 @@ export default function WarehouseIndex({
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <form
-                            method="get"
-                            action={warehouseIndexRoute.url()}
-                            className="flex flex-col gap-3 sm:flex-row"
-                        >
+                        <div className="flex flex-col gap-3 sm:flex-row">
                             <div className="grid flex-1 gap-2">
                                 <Label htmlFor="search">Search</Label>
                                 <div className="relative">
                                     <Search className="absolute top-2.5 left-2.5 h-4 w-4 text-muted-foreground" />
                                     <Input
                                         id="search"
-                                        name="search"
-                                        defaultValue={filters.search}
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
                                         placeholder="Name, code or family..."
                                         className="pl-8"
                                     />
@@ -159,7 +183,7 @@ export default function WarehouseIndex({
                             </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="type">Type</Label>
-                                <Select name="type" defaultValue={filters.type}>
+                                <Select value={type} onValueChange={setType}>
                                     <SelectTrigger className="w-full sm:w-[200px]">
                                         <SelectValue placeholder="All types" />
                                     </SelectTrigger>
@@ -167,21 +191,18 @@ export default function WarehouseIndex({
                                         <SelectItem value="all">
                                             All types
                                         </SelectItem>
-                                        {types.map((type) => (
+                                        {types.map((typeOption) => (
                                             <SelectItem
-                                                key={type.value}
-                                                value={type.value}
+                                                key={typeOption.value}
+                                                value={typeOption.value}
                                             >
-                                                {type.label}
+                                                {typeOption.label}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="flex items-end">
-                                <Button type="submit">Filter</Button>
-                            </div>
-                        </form>
+                        </div>
                     </CardContent>
                 </Card>
 

@@ -23,25 +23,14 @@ interface Medicine {
     purchase_price: number;
 }
 
-interface SupplierOption {
-    id: number;
-    name: string;
-    company_name: string | null;
-    payment_terms: string | null;
-}
-
 interface Props {
     medicines: Medicine[];
-    suppliers?: SupplierOption[];
 }
 
-export default function PurchasesCreate({ medicines, suppliers = [] }: Props) {
+export default function PurchasesCreate({ medicines }: Props) {
     const [medicineId, setMedicineId] = useState('');
     const [quantity, setQuantity] = useState('');
     const [unitPrice, setUnitPrice] = useState('');
-    const [supplierId, setSupplierId] = useState('');
-    const [paymentStatus, setPaymentStatus] = useState('paid');
-    const [paidAmount, setPaidAmount] = useState('');
 
     const selectedMedicine = medicines.find(
         (medicine) => String(medicine.id) === medicineId,
@@ -74,8 +63,8 @@ export default function PurchasesCreate({ medicines, suppliers = [] }: Props) {
                             <CardHeader>
                                 <CardTitle>Purchase Details</CardTitle>
                                 <CardDescription>
-                                    Select the medicine, quantity purchased, and
-                                    supplier details.
+                                    Select the medicine, quantity purchased,
+                                    and unit price.
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="grid gap-6">
@@ -174,112 +163,6 @@ export default function PurchasesCreate({ medicines, suppliers = [] }: Props) {
                                         <p className="text-xl font-bold text-foreground">
                                             {formatCurrency(calculatedTotal)}
                                         </p>
-                                    </div>
-                                )}
-
-                                {/* Supplier Selection */}
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="supplier_id">Registered Supplier</Label>
-                                        <select
-                                            id="supplier_id"
-                                            name="supplier_id"
-                                            value={supplierId}
-                                            onChange={(e) => setSupplierId(e.target.value)}
-                                            className="h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
-                                        >
-                                            <option value="">(Custom / Direct Entry)</option>
-                                            {suppliers.map((sup) => (
-                                                <option key={sup.id} value={sup.id}>
-                                                    {sup.name} {sup.payment_terms ? `(${sup.payment_terms})` : ''}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="supplier">Custom Supplier Name</Label>
-                                        <Input
-                                            id="supplier"
-                                            name="supplier"
-                                            placeholder={supplierId ? 'Optional override' : 'Enter vendor name'}
-                                        />
-                                        {errors.supplier && (
-                                            <p className="text-sm text-destructive">
-                                                {errors.supplier}
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {/* Billing & Payables Options */}
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="invoice_reference">Invoice / Bill Reference #</Label>
-                                        <Input
-                                            id="invoice_reference"
-                                            name="invoice_reference"
-                                            placeholder="e.g. INV-2026-904"
-                                        />
-                                        {errors.invoice_reference && (
-                                            <p className="text-sm text-destructive">
-                                                {errors.invoice_reference}
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="payment_status">Payment Status</Label>
-                                        <select
-                                            id="payment_status"
-                                            name="payment_status"
-                                            value={paymentStatus}
-                                            onChange={(e) => setPaymentStatus(e.target.value)}
-                                            className="h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
-                                        >
-                                            <option value="paid">Paid (Settled in full)</option>
-                                            <option value="partial">Partial Payment</option>
-                                            <option value="unpaid">Unpaid (Credit / On Account)</option>
-                                        </select>
-                                    </div>
-                                </div>
-
-                                {paymentStatus === 'partial' && (
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="paid_amount">Initial Paid Amount (AFN)</Label>
-                                        <Input
-                                            id="paid_amount"
-                                            name="paid_amount"
-                                            type="number"
-                                            step="0.01"
-                                            min="0"
-                                            max={calculatedTotal > 0 ? calculatedTotal : undefined}
-                                            value={paidAmount}
-                                            onChange={(e) => setPaidAmount(e.target.value)}
-                                            placeholder="Enter amount paid upfront"
-                                            required
-                                        />
-                                        {errors.paid_amount && (
-                                            <p className="text-sm text-destructive">
-                                                {errors.paid_amount}
-                                            </p>
-                                        )}
-                                    </div>
-                                )}
-
-                                {(paymentStatus === 'unpaid' || paymentStatus === 'partial') && (
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="due_date">Due Date</Label>
-                                        <Input
-                                            id="due_date"
-                                            name="due_date"
-                                            type="date"
-                                        />
-                                        {errors.due_date && (
-                                            <p className="text-sm text-destructive">
-                                                {errors.due_date}
-                                            </p>
-                                        )}
                                     </div>
                                 )}
 

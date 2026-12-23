@@ -25,7 +25,7 @@ class OverTheCounterSaleFactory extends Factory
     public function definition(): array
     {
         return [
-            'sale_number' => 'OTC-' . now()->format('YmdHis') . '-' . rand(1000, 9999),
+            'sale_number' => 'OTC-'.now()->format('YmdHis').'-'.rand(1000, 9999),
             'customer_name' => fake()->name(),
             'customer_phone' => fake()->optional()->phoneNumber(),
             'status' => 'pending_payment',

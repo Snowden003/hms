@@ -38,6 +38,16 @@ class DashboardAccessTest extends TestCase
             ->assertOk();
     }
 
+    public function test_pharmacist_can_access_ai_agent_page(): void
+    {
+        $user = User::factory()->pharmacist()->create();
+
+        $this->actingAs($user)
+            ->get(route('dashboards.ai-agent'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('ai-agent/index'));
+    }
+
     public function test_lab_technician_can_access_laboratory_dashboard(): void
     {
         $user = User::factory()->labTechnician()->create();

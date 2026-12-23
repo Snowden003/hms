@@ -188,4 +188,8 @@
   .right-20 { right: auto; left: 5rem; }
   .left-24 { left: auto; right: 6rem; }
   .right-24 { right: auto; left: 6rem; }
+  [data-slot="sidebar"].left-0,
+  [data-slot="sidebar"] .left-0 { left: 0; right: auto; }
+  [data-slot="sidebar"].right-0,
+  [data-slot="sidebar"] .right-0 { right: 0; left: auto; }
 }

@@ -32,6 +32,9 @@ interface Medicine {
     id: number;
     name: string;
     code: string | null;
+    page_number: string | null;
+    manufacturing_date: string | null;
+    expiration_date: string | null;
     category: string | null;
     medicine_family_id: number | null;
     family: { id: number; name: string } | null;
@@ -64,6 +67,9 @@ export default function InventoryEdit({
     const { data, setData, put, processing, errors } = useForm({
         name: medicine.name,
         code: medicine.code ?? '',
+        page_number: medicine.page_number ?? '',
+        manufacturing_date: medicine.manufacturing_date ? medicine.manufacturing_date.split('T')[0] : '',
+        expiration_date: medicine.expiration_date ? medicine.expiration_date.split('T')[0] : '',
         category: medicine.category ?? '',
         medicine_family_id: String(medicine.medicine_family_id ?? ''),
         type: medicine.type ?? '',
@@ -82,9 +88,9 @@ export default function InventoryEdit({
     }
 
     return (
-        <>
+        <div className="space-y-6 p-4 sm:p-6 lg:p-8">
             <Head title={`Edit ${medicine.name}`} />
-            <div className="flex h-full flex-1 flex-col gap-6 overflow-x-auto rounded-xl p-4">
+            <div className="flex flex-col gap-6">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight">
@@ -144,6 +150,67 @@ export default function InventoryEdit({
                                 {errors.code && (
                                     <p className="text-sm text-red-600">
                                         {errors.code}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="page_number">Page Number</Label>
+                                <Input
+                                    id="page_number"
+                                    value={data.page_number}
+                                    onChange={(e) =>
+                                        setData('page_number', e.target.value)
+                                    }
+                                    placeholder="e.g. p. 42"
+                                />
+                                {errors.page_number && (
+                                    <p className="text-sm text-red-600">
+                                        {errors.page_number}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="manufacturing_date">
+                                    Manufacturing Date
+                                </Label>
+                                <Input
+                                    id="manufacturing_date"
+                                    type="date"
+                                    value={data.manufacturing_date}
+                                    onChange={(e) =>
+                                        setData(
+                                            'manufacturing_date',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                                {errors.manufacturing_date && (
+                                    <p className="text-sm text-red-600">
+                                        {errors.manufacturing_date}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="expiration_date">
+                                    Expiration Date
+                                </Label>
+                                <Input
+                                    id="expiration_date"
+                                    type="date"
+                                    value={data.expiration_date}
+                                    onChange={(e) =>
+                                        setData(
+                                            'expiration_date',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                                {errors.expiration_date && (
+                                    <p className="text-sm text-red-600">
+                                        {errors.expiration_date}
                                     </p>
                                 )}
                             </div>
@@ -225,7 +292,7 @@ export default function InventoryEdit({
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="company">Company *</Label>
+                                <Label htmlFor="company">Company</Label>
                                 <Input
                                     id="company"
                                     value={data.company}
@@ -233,7 +300,6 @@ export default function InventoryEdit({
                                         setData('company', e.target.value)
                                     }
                                     placeholder="e.g. GIT"
-                                    required
                                 />
                                 {errors.company && (
                                     <p className="text-sm text-red-600">
@@ -243,7 +309,7 @@ export default function InventoryEdit({
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="dosage">Dosage *</Label>
+                                <Label htmlFor="dosage">Dosage</Label>
                                 <Input
                                     id="dosage"
                                     value={data.dosage}
@@ -251,7 +317,6 @@ export default function InventoryEdit({
                                         setData('dosage', e.target.value)
                                     }
                                     placeholder="e.g. 1g / 500mg"
-                                    required
                                 />
                                 {errors.dosage && (
                                     <p className="text-sm text-red-600">
@@ -379,6 +444,6 @@ export default function InventoryEdit({
                     </Card>
                 </form>
             </div>
-        </>
+        </div>
     );
 }
